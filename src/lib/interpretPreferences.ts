@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getGeminiClient, GEMINI_MODEL } from "@/lib/gemini";
+import { getGeminiClient, GEMINI_MODEL, withGeminiRetry } from "@/lib/gemini";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES, type ProgramCategory } from "@/lib/categories";
 import type { Preferences } from "@/lib/recommend";
 
@@ -102,16 +102,18 @@ export async function interpretPreferencesFromText(message: string): Promise<Int
   if (!client) return heuristicParse(message);
 
   try {
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: message.slice(0, 2000),
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-        responseMimeType: "application/json",
-        responseJsonSchema: PREFERENCES_JSON_SCHEMA,
-        maxOutputTokens: 500,
-      },
-    });
+    const response = await withGeminiRetry(() =>
+      client.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: message.slice(0, 2000),
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          responseJsonSchema: PREFERENCES_JSON_SCHEMA,
+          maxOutputTokens: 500,
+        },
+      }),
+    );
 
     const text = response.text;
     if (!text) return heuristicParse(message);
@@ -153,16 +155,18 @@ export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise
       parts: [{ text: m.text.slice(0, 2000) }],
     }));
 
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents,
-      config: {
-        systemInstruction: CHAT_SYSTEM_PROMPT,
-        responseMimeType: "application/json",
-        responseJsonSchema: PREFERENCES_JSON_SCHEMA,
-        maxOutputTokens: 500,
-      },
-    });
+    const response = await withGeminiRetry(() =>
+      client.models.generateContent({
+        model: GEMINI_MODEL,
+        contents,
+        config: {
+          systemInstruction: CHAT_SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          responseJsonSchema: PREFERENCES_JSON_SCHEMA,
+          maxOutputTokens: 500,
+        },
+      }),
+    );
 
     const text = response.text;
     if (!text) return heuristicParse(lastUserText);

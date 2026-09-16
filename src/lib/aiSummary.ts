@@ -1,6 +1,6 @@
 import type { MatchResult, Preferences } from "@/lib/recommend";
 import { PROGRAM_CATEGORY_LABELS, type ProgramCategory } from "@/lib/categories";
-import { getGeminiClient, GEMINI_MODEL } from "@/lib/gemini";
+import { getGeminiClient, GEMINI_MODEL, withGeminiRetry } from "@/lib/gemini";
 
 function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
   const best = top[0];
@@ -44,15 +44,17 @@ export async function generateRecommendationSummary(
       )
       .join("\n");
 
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: `Ranked matches:\n${context}`,
-      config: {
-        systemInstruction:
-          "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.",
-        maxOutputTokens: 220,
-      },
-    });
+    const response = await withGeminiRetry(() =>
+      client.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: `Ranked matches:\n${context}`,
+        config: {
+          systemInstruction:
+            "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.",
+          maxOutputTokens: 220,
+        },
+      }),
+    );
 
     const text = response.text;
     if (typeof text === "string" && text.trim()) return text.trim();
