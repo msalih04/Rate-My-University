@@ -8,6 +8,7 @@ export function getGeminiClient(): GoogleGenAI | null {
   return client;
 }
 
-// gemini-2.5-flash: fast + cheap (free tier eligible), plenty capable for
-// short structured-extraction and summary-writing tasks like ours.
-export const GEMINI_MODEL = "gemini-2.5-flash";
+// gemini-2.5-flash was retired (404s as of the API's own error message,
+// which points to this replacement) — gemini-flash-latest tracks whatever
+// the current flash model is, so it won't go stale the same way again.
+export const GEMINI_MODEL = "gemini-flash-latest";
