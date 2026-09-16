@@ -121,7 +121,8 @@ export async function interpretPreferencesFromText(message: string): Promise<Int
 
     const { reply, ...preferences } = parsed.data;
     return { preferences: preferences as Preferences, reply };
-  } catch {
+  } catch (err) {
+    console.error("[gemini] interpretPreferencesFromText failed, using heuristic fallback:", err);
     return heuristicParse(message);
   }
 }
@@ -171,7 +172,8 @@ export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise
 
     const { reply, ...preferences } = parsed.data;
     return { preferences: preferences as Preferences, reply };
-  } catch {
+  } catch (err) {
+    console.error("[gemini] interpretPreferencesFromChat failed, using heuristic fallback:", err);
     return heuristicParse(lastUserText);
   }
 }

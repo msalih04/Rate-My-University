@@ -57,7 +57,8 @@ export async function generateRecommendationSummary(
     const text = response.text;
     if (typeof text === "string" && text.trim()) return text.trim();
     throw new Error("Empty response from model");
-  } catch {
+  } catch (err) {
+    console.error("[gemini] generateRecommendationSummary failed, using deterministic fallback:", err);
     return fallbackSummary(top, prefs);
   }
 }
