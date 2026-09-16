@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { getAnthropicClient } from "@/lib/anthropic";
+import { getGeminiClient, GEMINI_MODEL } from "@/lib/gemini";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES, type ProgramCategory } from "@/lib/categories";
 import type { Preferences } from "@/lib/recommend";
 
@@ -71,7 +70,7 @@ function heuristicParse(message: string): InterpretedPreferences {
   const coopImportance = score(/\bco-?op|internship|work experience\b/);
   const researchImportance = score(/\bresearch\b/);
   const socialLifeImportance = score(/\bsocial life|school spirit|parties|campus life|clubs\b/);
-  const affordabilityImportance = score(/\baffordable|cheap|budget|tuition|cost\b/);
+  const affordabilityImportance = score(/\baffordab(le|ility)|cheap|budget|tuition|cost\b/);
 
   return {
     preferences: {
@@ -84,27 +83,35 @@ function heuristicParse(message: string): InterpretedPreferences {
       affordabilityImportance,
     },
     reply:
-      "Thanks! I picked up what I could from your message — note this quick keyword-based reading is a fallback because no ANTHROPIC_API_KEY is configured, so it's less precise than the full AI version.",
+      "Thanks! I picked up what I could from your message — note this quick keyword-based reading is a fallback because no GEMINI_API_KEY is configured, so it's less precise than the full AI version.",
   };
 }
 
+const PREFERENCES_JSON_SCHEMA = z.toJSONSchema(PreferencesSchema);
+
 export async function interpretPreferencesFromText(message: string): Promise<InterpretedPreferences> {
-  const client = getAnthropicClient();
+  const client = getGeminiClient();
   if (!client) return heuristicParse(message);
 
   try {
-    const response = await client.messages.parse({
-      model: "claude-sonnet-5",
-      max_tokens: 500,
-      system: SYSTEM_PROMPT,
-      output_config: { effort: "low", format: zodOutputFormat(PreferencesSchema) },
-      messages: [{ role: "user", content: message.slice(0, 2000) }],
+    const response = await client.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: message.slice(0, 2000),
+      config: {
+        systemInstruction: SYSTEM_PROMPT,
+        responseMimeType: "application/json",
+        responseJsonSchema: PREFERENCES_JSON_SCHEMA,
+        maxOutputTokens: 500,
+      },
     });
 
-    const parsed = response.parsed_output;
-    if (!parsed) return heuristicParse(message);
+    const text = response.text;
+    if (!text) return heuristicParse(message);
 
-    const { reply, ...preferences } = parsed;
+    const parsed = PreferencesSchema.safeParse(JSON.parse(text));
+    if (!parsed.success) return heuristicParse(message);
+
+    const { reply, ...preferences } = parsed.data;
     return { preferences: preferences as Preferences, reply };
   } catch {
     return heuristicParse(message);
