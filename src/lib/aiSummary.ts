@@ -1,5 +1,6 @@
 import type { MatchResult, Preferences } from "@/lib/recommend";
 import { PROGRAM_CATEGORY_LABELS, type ProgramCategory } from "@/lib/categories";
+import { getGeminiClient, GEMINI_MODEL } from "@/lib/gemini";
 
 function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
   const best = top[0];
@@ -29,10 +30,8 @@ export async function generateRecommendationSummary(
   top: MatchResult[],
   prefs: Preferences,
 ): Promise<string> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    return fallbackSummary(top, prefs);
-  }
+  const client = getGeminiClient();
+  if (!client) return fallbackSummary(top, prefs);
 
   try {
     const context = top
@@ -45,29 +44,17 @@ export async function generateRecommendationSummary(
       )
       .join("\n");
 
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
+    const response = await client.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: `Ranked matches:\n${context}`,
+      config: {
+        systemInstruction:
+          "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.",
+        maxOutputTokens: 220,
       },
-      body: JSON.stringify({
-        model: "claude-sonnet-5",
-        max_tokens: 220,
-        messages: [
-          {
-            role: "user",
-            content: `You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.\n\nRanked matches:\n${context}`,
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(8000),
     });
 
-    if (!res.ok) throw new Error(`Anthropic API returned ${res.status}`);
-    const data = await res.json();
-    const text = data?.content?.[0]?.text;
+    const text = response.text;
     if (typeof text === "string" && text.trim()) return text.trim();
     throw new Error("Empty response from model");
   } catch {
