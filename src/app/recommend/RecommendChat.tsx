@@ -435,7 +435,7 @@ export function RecommendChat() {
           </div>
         ) : null}
 
-        {currentStep ? (
+        {!chatMode && currentStep ? (
           <div>
             <p className="mb-3 text-sm font-medium text-ink">{currentStep.question}</p>
             <div className="flex flex-wrap gap-2">
