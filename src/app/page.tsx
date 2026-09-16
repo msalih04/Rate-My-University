@@ -4,41 +4,65 @@ import { summarizeReviews } from "@/lib/ratings";
 import { UniversityCard } from "@/components/UniversityCard";
 
 export default async function HomePage() {
-  const universities = await prisma.university.findMany({
-    include: { programs: true, reviews: { where: { programId: null } } },
-    orderBy: { name: "asc" },
-  });
+  const [universities, programCount, reviewCount] = await Promise.all([
+    prisma.university.findMany({
+      include: { programs: true, reviews: { where: { programId: null } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.program.count(),
+    prisma.review.count(),
+  ]);
 
   return (
     <div>
       <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-12 text-center">
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
-          Rate My <span className="text-indigo-600">University</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-light px-4 py-1.5 text-sm font-medium text-brand-dark">
+          ★ Built for Ontario students
+        </span>
+        <h1 className="mt-6 font-serif text-4xl sm:text-6xl leading-tight text-ink">
+          Find where you
+          <br />
+          actually <em className="text-brand italic">belong.</em>
         </h1>
-        <p className="mt-4 text-lg text-black/60 dark:text-white/60 max-w-2xl mx-auto">
-          Real student reviews for Ontario universities and their programs — plus an AI recommender
-          that finds the school that actually fits you.
+        <p className="mt-6 text-lg text-muted max-w-2xl mx-auto">
+          Real reviews from Ontario students — rated on academics, campus life, career support, and
+          value. Then let our AI recommender match you to the right school in under two minutes.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link
             href="/recommend"
-            className="rounded-lg bg-indigo-600 text-white px-5 py-3 text-sm font-semibold hover:bg-indigo-500 transition-colors"
+            className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Find my university match
+            Find my match →
           </Link>
           <Link
             href="/universities"
-            className="rounded-lg border border-black/15 dark:border-white/20 px-5 py-3 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="rounded-full border border-border-c bg-card px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-card-muted"
           >
             Browse all schools
           </Link>
         </div>
+
+        <div className="mt-14 grid grid-cols-3 divide-x divide-border-c border-y border-border-c py-6 max-w-lg mx-auto">
+          <div>
+            <p className="font-serif text-3xl text-ink">{universities.length}</p>
+            <p className="mt-1 text-xs text-muted">Ontario schools</p>
+          </div>
+          <div>
+            <p className="font-serif text-3xl text-ink">{programCount}</p>
+            <p className="mt-1 text-xs text-muted">programs reviewed</p>
+          </div>
+          <div>
+            <p className="font-serif text-3xl text-ink">{reviewCount}</p>
+            <p className="mt-1 text-xs text-muted">student reviews</p>
+          </div>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-20 pt-4">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold">Popular Ontario Universities</h2>
-          <span className="text-sm text-black/50 dark:text-white/50">{universities.length} schools</span>
+          <h2 className="font-serif text-2xl text-ink">Popular Ontario Universities</h2>
+          <span className="text-sm text-muted">{universities.length} schools</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {universities.map((u) => {
@@ -50,7 +74,6 @@ export default async function HomePage() {
                 name={u.name}
                 city={u.city}
                 setting={u.setting}
-                sizeCategory={u.sizeCategory}
                 description={u.description}
                 overallRating={summary.count > 0 ? summary.overall : null}
                 reviewCount={summary.count}

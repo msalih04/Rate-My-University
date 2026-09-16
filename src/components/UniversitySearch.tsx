@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { UniversityCard } from "@/components/UniversityCard";
+import { UniversityListRow } from "@/components/UniversityListRow";
+import { SETTINGS } from "@/lib/categories";
 
 export type UniversityListItem = {
   slug: string;
@@ -9,40 +10,64 @@ export type UniversityListItem = {
   city: string;
   setting: string;
   sizeCategory: string;
+  studentPopulation: number;
   description: string;
   overallRating: number | null;
   reviewCount: number;
-  programCount: number;
+  avgTuitionCAD: number;
+  coopStrength: number;
 };
+
+const SETTING_FILTERS = ["All settings", ...SETTINGS] as const;
 
 export function UniversitySearch({ universities }: { universities: UniversityListItem[] }) {
   const [query, setQuery] = useState("");
+  const [settingFilter, setSettingFilter] = useState<(typeof SETTING_FILTERS)[number]>("All settings");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return universities;
-    return universities.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        u.city.toLowerCase().includes(q) ||
-        u.setting.toLowerCase().includes(q),
-    );
-  }, [query, universities]);
+    return universities.filter((u) => {
+      const matchesSetting = settingFilter === "All settings" || u.setting === settingFilter;
+      const matchesQuery =
+        !q || u.name.toLowerCase().includes(q) || u.city.toLowerCase().includes(q) || u.setting.toLowerCase().includes(q);
+      return matchesSetting && matchesQuery;
+    });
+  }, [query, settingFilter, universities]);
 
   return (
     <div>
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search by name or city..."
-        className="w-full sm:w-80 rounded-lg border border-black/15 dark:border-white/15 bg-transparent px-3 py-2 text-sm mb-6"
-      />
+      <div className="relative mb-4">
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">🔍</span>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by name, city, or program..."
+          className="w-full rounded-xl border border-border-c bg-card py-3 pl-11 pr-4 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+        />
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-2">
+        {SETTING_FILTERS.map((s) => (
+          <button
+            key={s}
+            onClick={() => setSettingFilter(s)}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+              settingFilter === s
+                ? "border-brand bg-brand text-white"
+                : "border-border-c bg-card text-ink hover:border-brand/40"
+            }`}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
       {filtered.length === 0 ? (
-        <p className="text-sm text-black/50 dark:text-white/50">No universities match that search.</p>
+        <p className="text-sm text-muted">No universities match that search.</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="flex flex-col gap-3">
           {filtered.map((u) => (
-            <UniversityCard key={u.slug} {...u} />
+            <UniversityListRow key={u.slug} {...u} />
           ))}
         </div>
       )}

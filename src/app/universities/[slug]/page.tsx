@@ -5,6 +5,9 @@ import { summarizeReviews } from "@/lib/ratings";
 import { RatingBreakdownCard } from "@/components/RatingBreakdown";
 import { ReviewForm } from "@/components/ReviewForm";
 import { ReviewList } from "@/components/ReviewList";
+import { Badge } from "@/components/Badge";
+import { DotStrength } from "@/components/DotStrength";
+import { StarRating } from "@/components/StarRating";
 import { PROGRAM_CATEGORY_LABELS, type ProgramCategory } from "@/lib/categories";
 
 export default async function UniversityPage({ params }: PageProps<"/universities/[slug]">) {
@@ -23,80 +26,110 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
   const uniSummary = summarizeReviews(university.reviews);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-12 space-y-10">
-      <div>
-        <Link href="/universities" className="text-sm text-indigo-600 hover:underline">
-          ← All universities
-        </Link>
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">{university.name}</h1>
-            <p className="text-black/60 dark:text-white/60 mt-1">
-              {university.city}, {university.province} · {university.setting} · {university.sizeCategory} school ·{" "}
-              {university.studentPopulation.toLocaleString()} students
-            </p>
-          </div>
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-12 space-y-8">
+      <p className="text-sm text-muted">
+        <Link href="/universities" className="hover:text-brand">
+          Universities
+        </Link>{" "}
+        / {university.name}
+      </p>
+
+      <div className="rounded-2xl bg-navy p-8 text-white sm:p-10">
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="dark">{university.setting}</Badge>
+          <Badge variant="dark">{university.sizeCategory} school</Badge>
+          <Badge variant="dark">{university.studentPopulation.toLocaleString()} students</Badge>
+        </div>
+        <h1 className="mt-4 font-serif text-4xl">{university.name}</h1>
+        <p className="mt-2 text-sm text-white/60">
+          {university.city}, {university.province} ·{" "}
+          <a href={university.website} target="_blank" rel="noreferrer" className="hover:text-white">
+            {university.website.replace(/^https?:\/\//, "")}
+          </a>
+        </p>
+        <p className="mt-4 max-w-3xl text-white/80">{university.description}</p>
+
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm">
+            <StarRating value={uniSummary.count > 0 ? uniSummary.overall : 0} />
+            <span className="font-semibold">{uniSummary.count > 0 ? uniSummary.overall.toFixed(1) : "—"}</span>
+            <span className="text-white/50">
+              · {uniSummary.count} review{uniSummary.count === 1 ? "" : "s"}
+            </span>
+          </span>
           <a
-            href={university.website}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm rounded-lg border border-black/15 dark:border-white/20 px-4 py-2 hover:bg-black/5 dark:hover:bg-white/10"
+            href="#write-review"
+            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
+            Write a review
+          </a>
+          <a href={university.website} target="_blank" rel="noreferrer" className="text-sm text-white/70 hover:text-white">
             Visit website ↗
           </a>
         </div>
-        <p className="mt-4 text-black/80 dark:text-white/80 max-w-3xl">{university.description}</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-black/5 dark:bg-white/10 px-3 py-1">
-            ~${university.avgTuitionCAD.toLocaleString()} CAD/yr tuition
-          </span>
-          <span className="rounded-full bg-black/5 dark:bg-white/10 px-3 py-1">Co-op strength {university.coopStrength}/5</span>
-          <span className="rounded-full bg-black/5 dark:bg-white/10 px-3 py-1">
-            Research intensity {university.researchIntensity}/5
-          </span>
-        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <section>
-          <h2 className="font-semibold mb-3">Overall Ratings</h2>
-          <RatingBreakdownCard breakdown={uniSummary} />
-        </section>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-border-c bg-card p-5">
+          <h3 className="font-serif text-lg text-ink mb-4">At a glance</h3>
+          <dl className="space-y-3 text-sm">
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Avg. tuition (CAD/yr)</dt>
+              <dd className="font-semibold text-ink">${university.avgTuitionCAD.toLocaleString()}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Student population</dt>
+              <dd className="font-semibold text-ink">{university.studentPopulation.toLocaleString()}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Co-op strength</dt>
+              <dd>
+                <DotStrength value={university.coopStrength} />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Research intensity</dt>
+              <dd>
+                <DotStrength value={university.researchIntensity} />
+              </dd>
+            </div>
+          </dl>
+        </div>
 
-        <section>
-          <h2 className="font-semibold mb-3">Programs</h2>
-          <div className="grid grid-cols-1 gap-2">
-            {university.programs.map((p) => {
-              const pSummary = summarizeReviews(p.reviews);
-              return (
-                <Link
-                  key={p.id}
-                  href={`/universities/${university.slug}/${p.slug}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-black/10 dark:border-white/10 px-4 py-3 hover:border-indigo-400 transition-colors"
-                >
-                  <div>
-                    <p className="font-medium text-sm">{p.name}</p>
-                    <p className="text-xs text-black/50 dark:text-white/50">
-                      {PROGRAM_CATEGORY_LABELS[p.category as ProgramCategory] ?? p.category}
-                      {p.hasCoop ? " · Co-op available" : ""}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold shrink-0">
-                    {pSummary.count > 0 ? `${pSummary.overall.toFixed(1)}/5` : "—"}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+        <RatingBreakdownCard breakdown={uniSummary} />
       </div>
 
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold">
-            Student Reviews <span className="text-black/40 font-normal">({uniSummary.count})</span>
-          </h2>
-          <ReviewForm universityId={university.id} />
+          <h2 className="font-serif text-xl text-ink">Programs at {university.shortName}</h2>
+          <span className="text-sm text-muted">
+            {university.programs.length} program{university.programs.length === 1 ? "" : "s"}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {university.programs.map((p) => (
+            <Link
+              key={p.id}
+              href={`/universities/${university.slug}/${p.slug}`}
+              className="rounded-2xl border border-border-c bg-card p-5 transition-colors hover:border-brand/40"
+            >
+              <div className="flex items-center gap-2">
+                <h3 className="font-serif text-lg text-ink">{p.name}</h3>
+                {p.hasCoop ? <Badge variant="teal">Co-op</Badge> : null}
+              </div>
+              <p className="mt-1 text-xs text-muted">{PROGRAM_CATEGORY_LABELS[p.category as ProgramCategory] ?? p.category}</p>
+              <p className="mt-2 text-sm text-ink/70">{p.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-serif text-xl text-ink">Student Reviews</h2>
+          <span className="text-sm text-muted">
+            {uniSummary.count} review{uniSummary.count === 1 ? "" : "s"}
+          </span>
         </div>
         <ReviewList
           reviews={university.reviews.map((r) => ({
@@ -109,6 +142,8 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
           }))}
         />
       </section>
+
+      <ReviewForm universityId={university.id} />
     </div>
   );
 }

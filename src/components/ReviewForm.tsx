@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { STUDENT_STATUSES } from "@/lib/categories";
+import { StarRatingInput } from "@/components/StarRating";
 
 const RATING_FIELDS = [
   { key: "overallRating", label: "Overall" },
@@ -14,17 +15,25 @@ const RATING_FIELDS = [
 
 type RatingKey = (typeof RATING_FIELDS)[number]["key"];
 
-export function ReviewForm({ universityId, programId }: { universityId: string; programId?: string }) {
+export function ReviewForm({
+  universityId,
+  programId,
+  subtitle,
+}: {
+  universityId: string;
+  programId?: string;
+  subtitle?: string;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
   const [ratings, setRatings] = useState<Record<RatingKey, number>>({
-    overallRating: 5,
-    academicsRating: 5,
-    campusLifeRating: 5,
-    careerSupportRating: 5,
-    valueRating: 5,
+    overallRating: 4,
+    academicsRating: 4,
+    campusLifeRating: 4,
+    careerSupportRating: 4,
+    valueRating: 4,
   });
   const [studentStatus, setStudentStatus] = useState<string>(STUDENT_STATUSES[0]);
   const [authorName, setAuthorName] = useState("");
@@ -53,7 +62,7 @@ export function ReviewForm({ universityId, programId }: { universityId: string; 
       }
       setComment("");
       setAuthorName("");
-      setOpen(false);
+      setSuccess(true);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -62,106 +71,85 @@ export function ReviewForm({ universityId, programId }: { universityId: string; 
     }
   }
 
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-500 transition-colors"
-      >
-        Write a review
-      </button>
-    );
-  }
-
   return (
     <form
+      id="write-review"
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-black/10 dark:border-white/10 p-5 space-y-4 bg-white/60 dark:bg-white/5"
+      className="rounded-2xl border border-border-c bg-card p-6 space-y-6 scroll-mt-24"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Write a review</h3>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="text-sm text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white"
-        >
-          Cancel
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {RATING_FIELDS.map((field) => (
-          <div key={field.key} className="flex items-center justify-between gap-3">
-            <label htmlFor={field.key} className="text-sm text-black/70 dark:text-white/70">
-              {field.label}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id={field.key}
-                type="range"
-                min={1}
-                max={5}
-                value={ratings[field.key]}
-                onChange={(e) =>
-                  setRatings((r) => ({ ...r, [field.key]: Number(e.target.value) }))
-                }
-                className="accent-indigo-600"
-              />
-              <span className="w-4 text-sm tabular-nums">{ratings[field.key]}</span>
-            </div>
-          </div>
-        ))}
+      <div>
+        <h3 className="font-serif text-xl text-ink">Write a Review</h3>
+        <p className="mt-1 text-sm text-muted">{subtitle ?? "Share your experience to help other students choose."}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-black/70 dark:text-white/70 mb-1">Your status</label>
-          <select
-            value={studentStatus}
-            onChange={(e) => setStudentStatus(e.target.value)}
-            className="w-full rounded-lg border border-black/15 dark:border-white/15 bg-transparent px-3 py-2 text-sm"
-          >
-            {STUDENT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-sm text-black/70 dark:text-white/70 mb-1">
-            Name <span className="text-black/40">(optional)</span>
+          <label className="block text-sm text-ink/70 mb-1.5">
+            Display name <span className="text-muted">(optional)</span>
           </label>
           <input
             value={authorName}
             onChange={(e) => setAuthorName(e.target.value)}
             placeholder="Anonymous"
-            className="w-full rounded-lg border border-black/15 dark:border-white/15 bg-transparent px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
           />
+        </div>
+        <div>
+          <label className="block text-sm text-ink/70 mb-1.5">Student status</label>
+          <div className="flex flex-wrap gap-2">
+            {STUDENT_STATUSES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStudentStatus(s)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  studentStatus === s
+                    ? "border-brand bg-brand text-white"
+                    : "border-border-c bg-[var(--background)] text-ink hover:border-brand/40"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
+      <div className="space-y-3">
+        {RATING_FIELDS.map((field) => (
+          <div key={field.key} className="flex items-center justify-between gap-3">
+            <span className="text-sm text-ink/80">{field.label}</span>
+            <StarRatingInput
+              value={ratings[field.key]}
+              onChange={(n) => setRatings((r) => ({ ...r, [field.key]: n }))}
+              size="text-lg"
+            />
+          </div>
+        ))}
+      </div>
+
       <div>
-        <label className="block text-sm text-black/70 dark:text-white/70 mb-1">Your review</label>
+        <label className="block text-sm text-ink/70 mb-1.5">Your review</label>
         <textarea
           required
           minLength={10}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           rows={4}
-          placeholder="Share what you liked, what surprised you, and what you'd tell an incoming student..."
-          className="w-full rounded-lg border border-black/15 dark:border-white/15 bg-transparent px-3 py-2 text-sm"
+          placeholder="Share your experience..."
+          className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
         />
       </div>
 
       {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {success ? <p className="text-sm text-teal-dark">Thanks — your review has been posted!</p> : null}
 
       <button
         type="submit"
         disabled={submitting}
-        className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-500 transition-colors disabled:opacity-50"
+        className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
       >
-        {submitting ? "Submitting..." : "Submit review"}
+        {submitting ? "Posting..." : "Post Review"}
       </button>
     </form>
   );
