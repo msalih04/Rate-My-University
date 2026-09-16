@@ -1,12 +1,20 @@
 import Link from "next/link";
-import { StarRating } from "@/components/StarRating";
+import { Badge } from "@/components/Badge";
+
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  );
+}
 
 export function UniversityCard({
   slug,
   name,
   city,
   setting,
-  sizeCategory,
   description,
   overallRating,
   reviewCount,
@@ -16,7 +24,6 @@ export function UniversityCard({
   name: string;
   city: string;
   setting: string;
-  sizeCategory: string;
   description: string;
   overallRating: number | null;
   reviewCount: number;
@@ -25,28 +32,32 @@ export function UniversityCard({
   return (
     <Link
       href={`/universities/${slug}`}
-      className="group flex flex-col gap-3 rounded-2xl border border-black/10 dark:border-white/10 p-5 hover:border-indigo-400 hover:shadow-md transition-all bg-white/60 dark:bg-white/5"
+      className="group flex flex-col gap-3 rounded-2xl border border-border-c bg-card p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5"
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-lg group-hover:text-indigo-600 transition-colors">{name}</h3>
+        <h3 className="font-serif text-lg text-ink">{name}</h3>
         {overallRating ? (
-          <span className="shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-semibold px-2 py-1">
-            {overallRating.toFixed(1)} / 5
-          </span>
+          <Badge variant="brand-soft" className="shrink-0 gap-1">
+            <span className="text-brand">★</span> {overallRating.toFixed(1)}
+          </Badge>
         ) : (
-          <span className="shrink-0 rounded-full bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 text-xs font-semibold px-2 py-1">
-            No ratings
-          </span>
+          <Badge variant="outline" className="shrink-0">
+            New
+          </Badge>
         )}
       </div>
-      <p className="text-sm text-black/60 dark:text-white/60">
-        {city} · {setting} · {sizeCategory} school
+      <p className="flex items-center gap-1.5 text-sm text-muted">
+        <PinIcon />
+        {city}, ON · {setting}
       </p>
-      {overallRating ? <StarRating value={overallRating} /> : null}
-      <p className="text-sm text-black/70 dark:text-white/70 line-clamp-3">{description}</p>
-      <p className="text-xs text-black/50 dark:text-white/50 mt-auto pt-2">
-        {programCount} program{programCount === 1 ? "" : "s"} · {reviewCount} review{reviewCount === 1 ? "" : "s"}
-      </p>
+      <p className="text-sm text-ink/70 line-clamp-2">{description}</p>
+      <div className="mt-auto flex items-center justify-between border-t border-border-c pt-3 text-xs text-muted">
+        <span>
+          {programCount} program{programCount === 1 ? "" : "s"}
+          {reviewCount > 0 ? ` · ${reviewCount} review${reviewCount === 1 ? "" : "s"}` : ""}
+        </span>
+        <span className="font-semibold text-brand transition-transform group-hover:translate-x-0.5">View →</span>
+      </div>
     </Link>
   );
 }

@@ -5,17 +5,40 @@ export function StarRating({ value, size = "text-base" }: { value: number; size?
       {[1, 2, 3, 4, 5].map((n) => {
         const fillPct = Math.max(0, Math.min(1, rounded - (n - 1))) * 100;
         return (
-          <span key={n} className="relative inline-block leading-none text-black/15 dark:text-white/15">
+          <span key={n} className="relative inline-block leading-none text-navy/15">
             ★
-            <span
-              className="absolute inset-0 overflow-hidden text-amber-400"
-              style={{ width: `${fillPct}%` }}
-            >
+            <span className="absolute inset-0 overflow-hidden text-brand" style={{ width: `${fillPct}%` }}>
               ★
             </span>
           </span>
         );
       })}
+    </span>
+  );
+}
+
+export function StarRatingInput({
+  value,
+  onChange,
+  size = "text-xl",
+}: {
+  value: number;
+  onChange: (next: number) => void;
+  size?: string;
+}) {
+  return (
+    <span className={`inline-flex items-center gap-1 ${size}`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onChange(n)}
+          aria-label={`Rate ${n} out of 5`}
+          className={`leading-none transition-colors ${n <= value ? "text-brand" : "text-navy/15 hover:text-brand/40"}`}
+        >
+          ★
+        </button>
+      ))}
     </span>
   );
 }

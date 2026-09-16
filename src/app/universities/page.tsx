@@ -18,19 +18,19 @@ export default async function UniversitiesPage() {
       city: u.city,
       setting: u.setting,
       sizeCategory: u.sizeCategory,
+      studentPopulation: u.studentPopulation,
       description: u.description,
       overallRating: summary.count > 0 ? summary.overall : null,
       reviewCount: summary.count,
-      programCount: u.programs.length,
+      avgTuitionCAD: u.avgTuitionCAD,
+      coopStrength: u.coopStrength,
     };
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
-      <h1 className="text-3xl font-bold mb-2">Ontario Universities</h1>
-      <p className="text-black/60 dark:text-white/60 mb-8">
-        Browse ratings and reviews for popular universities across Ontario.
-      </p>
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-12">
+      <h1 className="font-serif text-3xl text-ink mb-2">All Universities</h1>
+      <p className="text-muted mb-8">Search and filter Ontario&apos;s top schools by setting, size, or program to find your shortlist.</p>
       <UniversitySearch universities={items} />
     </div>
   );

@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fcf0e2;
+  --foreground: #14213a;
+
+  --color-card: #fffdfa;
+  --color-card-muted: #f7ead9;
+  --color-border-c: #ecdcc4;
+
+  --color-navy: #101b2e;
+  --color-navy-light: #1c2c46;
+
+  --color-brand: #e07b3c;
+  --color-brand-dark: #c96b2e;
+  --color-brand-light: #fbe3ce;
+
+  --color-teal: #14b8a6;
+  --color-teal-light: #d3f5ef;
+  --color-teal-dark: #0f766e;
+
+  --color-ink: #14213a;
+  --color-muted: #7a7267;
+}
+
+:root[data-theme="dark"] {
+  --background: #0b1220;
+  --foreground: #f2e9dc;
+
+  --color-card: #131d30;
+  --color-card-muted: #182338;
+  --color-border-c: #253352;
+
+  --color-navy: #101c33;
+  --color-navy-light: #1b2c48;
+
+  --color-brand: #f0975a;
+  --color-brand-dark: #e07b3c;
+  --color-brand-light: #3a2416;
+
+  --color-teal: #2dd4bf;
+  --color-teal-light: #103c37;
+  --color-teal-dark: #5eead4;
+
+  --color-ink: #f2e9dc;
+  --color-muted: #a99e8f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-card: var(--color-card);
+  --color-card-muted: var(--color-card-muted);
+  --color-border-c: var(--color-border-c);
+
+  --color-navy: var(--color-navy);
+  --color-navy-light: var(--color-navy-light);
+
+  --color-brand: var(--color-brand);
+  --color-brand-dark: var(--color-brand-dark);
+  --color-brand-light: var(--color-brand-light);
+
+  --color-teal: var(--color-teal);
+  --color-teal-light: var(--color-teal-light);
+  --color-teal-dark: var(--color-teal-dark);
+
+  --color-ink: var(--color-ink);
+  --color-muted: var(--color-muted);
+
+  --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-display), "Iowan Old Style", serif;
+  --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+::selection {
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
 }

@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { ProgressRing } from "@/components/ProgressRing";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES } from "@/lib/categories";
 
 type Option = { label: string; value: string };
 
 type Step = {
   id: keyof Preferences;
+  sidebarLabel: string;
   question: string;
   options: Option[];
 };
@@ -33,6 +36,7 @@ const IMPORTANCE_OPTIONS: Option[] = [
 const STEPS: Step[] = [
   {
     id: "category",
+    sidebarLabel: "Field of study",
     question: "What field are you most interested in studying?",
     options: [
       ...PROGRAM_CATEGORIES.map((c) => ({ label: PROGRAM_CATEGORY_LABELS[c], value: c })),
@@ -41,11 +45,13 @@ const STEPS: Step[] = [
   },
   {
     id: "setting",
+    sidebarLabel: "Campus setting",
     question: "What kind of campus setting do you want?",
     options: [...SETTINGS.map((s) => ({ label: s, value: s })), { label: "No preference", value: "NO_PREFERENCE" }],
   },
   {
     id: "size",
+    sidebarLabel: "School size",
     question: "What size of school feels right for you?",
     options: [
       ...SIZE_CATEGORIES.map((s) => ({ label: `${s} school`, value: s })),
@@ -54,21 +60,25 @@ const STEPS: Step[] = [
   },
   {
     id: "coopImportance",
+    sidebarLabel: "Co-op importance",
     question: "How important is co-op / work experience during your degree?",
     options: IMPORTANCE_OPTIONS,
   },
   {
     id: "researchImportance",
+    sidebarLabel: "Research importance",
     question: "How important are undergraduate research opportunities?",
     options: IMPORTANCE_OPTIONS,
   },
   {
     id: "socialLifeImportance",
+    sidebarLabel: "Social life importance",
     question: "How important is campus life and school spirit?",
     options: IMPORTANCE_OPTIONS,
   },
   {
     id: "affordabilityImportance",
+    sidebarLabel: "Affordability importance",
     question: "How important is affordability / tuition cost?",
     options: IMPORTANCE_OPTIONS,
   },
@@ -76,24 +86,74 @@ const STEPS: Step[] = [
 
 type ChatMessage = { role: "assistant" | "user"; text: string };
 
+type Match = {
+  score: number;
+  reasons: string[];
+  matchedProgram: { id: string; slug: string; name: string } | null;
+  university: {
+    slug: string;
+    name: string;
+    shortName: string;
+    city: string;
+    setting: string;
+    sizeCategory: string;
+    avgTuitionCAD: number;
+    overallRating: number | null;
+  };
+};
+
 type MatchResponse = {
   summary: string;
-  matches: {
-    score: number;
-    reasons: string[];
-    matchedProgram: { id: string; slug: string; name: string } | null;
-    university: {
-      slug: string;
-      name: string;
-      shortName: string;
-      city: string;
-      setting: string;
-      sizeCategory: string;
-      avgTuitionCAD: number;
-      overallRating: number | null;
-    };
-  }[];
+  matches: Match[];
 };
+
+function StepStatusIcon({ state }: { state: "done" | "current" | "pending" }) {
+  if (state === "done") {
+    return (
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal text-[10px] text-white">✓</span>
+    );
+  }
+  if (state === "current") {
+    return <span className="h-5 w-5 shrink-0 rounded-full bg-brand" />;
+  }
+  return <span className="h-5 w-5 shrink-0 rounded-full border-2 border-border-c" />;
+}
+
+function MatchCard({ match, rank }: { match: Match; rank: number }) {
+  const isTop = rank === 1;
+  return (
+    <Link
+      href={`/universities/${match.university.slug}`}
+      className={`block rounded-2xl border bg-card p-6 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5 ${
+        isTop ? "border-brand sm:col-span-2" : "border-border-c"
+      }`}
+    >
+      <div className={`flex gap-5 ${isTop ? "flex-col sm:flex-row sm:items-center" : "flex-col"}`}>
+        <ProgressRing percent={match.score} size={isTop ? 108 : 64} strokeWidth={isTop ? 9 : 6} label={isTop ? "Fit" : undefined} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`text-xs font-semibold ${isTop ? "text-brand" : "text-muted"}`}>#{rank} Match</span>
+            <span className="text-xs text-muted">
+              {match.university.city}, ON · {match.university.setting} · {match.university.sizeCategory} school
+            </span>
+          </div>
+          <h3 className="mt-1 font-serif text-2xl text-ink">{match.university.name}</h3>
+          {match.matchedProgram ? (
+            <p className="mt-1 text-sm font-medium text-teal-dark">Best fit: {match.matchedProgram.name}</p>
+          ) : null}
+          <ul className="mt-3 space-y-1.5 text-sm text-ink/70">
+            {match.reasons.slice(0, isTop ? 4 : 3).map((r, idx) => (
+              <li key={idx} className="flex items-start gap-2">
+                <span className="mt-0.5 text-teal">✓</span>
+                <span>{r}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export function RecommendChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([{ role: "assistant", text: STEPS[0].question }]);
@@ -156,88 +216,107 @@ export function RecommendChat() {
     setError(null);
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="space-y-3">
-        {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div
-              className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
-                m.role === "user"
-                  ? "bg-indigo-600 text-white rounded-br-sm"
-                  : "bg-black/5 dark:bg-white/10 rounded-bl-sm"
-              }`}
-            >
-              {m.text}
-            </div>
-          </div>
-        ))}
-        {loading ? (
-          <div className="flex justify-start">
-            <div className="max-w-[80%] rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm bg-black/5 dark:bg-white/10 animate-pulse">
-              Thinking...
-            </div>
-          </div>
-        ) : null}
-      </div>
+  if (result) {
+    const answerSummary = STEPS.map((s) => {
+      const val = prefs[s.id];
+      return s.options.find((o) => o.value === val)?.label;
+    })
+      .filter(Boolean)
+      .join(" · ");
 
-      {currentStep && !result ? (
-        <div className="flex flex-wrap gap-2">
-          {currentStep.options.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => handleAnswer(opt)}
-              className="rounded-full border border-indigo-300 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 px-4 py-2 text-sm font-medium hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
-
-      {result ? (
-        <div className="space-y-4">
-          <div className="rounded-xl bg-indigo-50 dark:bg-indigo-500/10 p-4 text-sm text-indigo-900 dark:text-indigo-200">
-            {result.summary}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {result.matches.map((m, i) => (
-              <Link
-                key={m.university.slug}
-                href={`/universities/${m.university.slug}`}
-                className="rounded-2xl border border-black/10 dark:border-white/10 p-5 hover:border-indigo-400 hover:shadow-md transition-all"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-indigo-600">#{i + 1} match</span>
-                  <span className="text-xs font-bold rounded-full bg-indigo-600 text-white px-2 py-1">
-                    {m.score}% fit
-                  </span>
-                </div>
-                <h3 className="font-semibold text-lg mt-2">{m.university.name}</h3>
-                <p className="text-sm text-black/60 dark:text-white/60">
-                  {m.university.city} · {m.university.setting} · {m.university.sizeCategory} school
-                </p>
-                {m.matchedProgram ? (
-                  <p className="mt-2 text-sm font-medium text-indigo-600">Best fit: {m.matchedProgram.name}</p>
-                ) : null}
-                <ul className="mt-3 space-y-1 text-xs text-black/70 dark:text-white/70 list-disc list-inside">
-                  {m.reasons.slice(0, 3).map((r, idx) => (
-                    <li key={idx}>{r}</li>
-                  ))}
-                </ul>
-              </Link>
-            ))}
+    return (
+      <div>
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-serif text-2xl text-ink">Your best-fit Ontario schools</h2>
+            <p className="mt-1 text-sm text-muted">Ranked from your answers: {answerSummary.toLowerCase()}.</p>
           </div>
           <button
             onClick={handleRestart}
-            className="rounded-lg border border-black/15 dark:border-white/20 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="rounded-full border border-border-c bg-card px-5 py-2 text-sm font-semibold text-ink hover:bg-card-muted transition-colors"
           >
             Start over
           </button>
         </div>
-      ) : null}
+
+        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-teal-light p-4 text-sm text-teal-dark">
+          <span className="mt-0.5">✦</span>
+          <p>{result.summary}</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {result.matches.map((m, i) => (
+            <MatchCard key={m.university.slug} match={m} rank={i + 1} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[230px_1fr]">
+      <aside className="hidden md:block h-fit rounded-2xl border border-border-c bg-card p-5">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+          Step {Math.min(stepIndex + 1, STEPS.length)} of {STEPS.length}
+        </p>
+        <ul className="space-y-3.5">
+          {STEPS.map((s, i) => {
+            const state = i < stepIndex ? "done" : i === stepIndex ? "current" : "pending";
+            return (
+              <li key={s.id} className="flex items-center gap-3 text-sm">
+                <StepStatusIcon state={state} />
+                <span className={state === "pending" ? "text-muted" : state === "current" ? "font-semibold text-ink" : "text-ink"}>
+                  {s.sidebarLabel}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+
+      <div className="space-y-6">
+        <div className="space-y-4 rounded-2xl border border-border-c bg-card p-6">
+          {messages.map((m, i) =>
+            m.role === "assistant" ? (
+              <div key={i} className="flex items-start gap-3">
+                <Logo tone="navy" rounded="rounded-full" className="h-8 w-8 shrink-0" />
+                <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-ink">{m.text}</div>
+              </div>
+            ) : (
+              <div key={i} className="flex justify-end">
+                <div className="max-w-[85%] rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
+              </div>
+            ),
+          )}
+          {loading ? (
+            <div className="flex items-start gap-3">
+              <Logo tone="navy" rounded="rounded-full" className="h-8 w-8 shrink-0" />
+              <div className="max-w-[85%] animate-pulse rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-muted">
+                Thinking...
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {currentStep ? (
+          <div>
+            <p className="mb-3 text-sm font-medium text-ink">{currentStep.question}</p>
+            <div className="flex flex-wrap gap-2">
+              {currentStep.options.map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => handleAnswer(opt)}
+                  className="rounded-full border-2 border-brand px-4 py-2 text-sm font-medium text-brand transition-colors hover:bg-brand hover:text-white"
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      </div>
     </div>
   );
 }

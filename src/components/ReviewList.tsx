@@ -1,4 +1,5 @@
 import { StarRating } from "@/components/StarRating";
+import { Badge } from "@/components/Badge";
 
 export type ReviewItem = {
   id: string;
@@ -12,27 +13,27 @@ export type ReviewItem = {
 
 export function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
   if (reviews.length === 0) {
-    return <p className="text-sm text-black/50 dark:text-white/50">No reviews yet.</p>;
+    return (
+      <div className="rounded-2xl border border-dashed border-border-c p-6 text-center text-sm text-muted">
+        No reviews yet — be the first to share your experience.
+      </div>
+    );
   }
 
   return (
     <ul className="space-y-4">
       {reviews.map((r) => (
-        <li key={r.id} className="rounded-xl border border-black/10 dark:border-white/10 p-4">
+        <li key={r.id} className="rounded-2xl border border-border-c bg-card p-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-sm">{r.authorName}</span>
-              <span className="text-xs text-black/50 dark:text-white/50">· {r.studentStatus}</span>
-              {r.programName ? (
-                <span className="text-xs rounded-full bg-black/5 dark:bg-white/10 px-2 py-0.5">
-                  {r.programName}
-                </span>
-              ) : null}
+              <span className="font-medium text-sm text-ink">{r.authorName}</span>
+              <Badge variant="outline">{r.studentStatus}</Badge>
+              {r.programName ? <Badge variant="brand-soft">{r.programName}</Badge> : null}
             </div>
             <StarRating value={r.overallRating} size="text-sm" />
           </div>
-          <p className="mt-2 text-sm text-black/80 dark:text-white/80">{r.comment}</p>
-          <p className="mt-1 text-xs text-black/40 dark:text-white/40">
+          <p className="mt-3 text-sm text-ink/80">{r.comment}</p>
+          <p className="mt-2 text-xs text-muted">
             {r.createdAt.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" })}
           </p>
         </li>
