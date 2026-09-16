@@ -107,11 +107,6 @@ type MatchResponse = {
   matches: Match[];
 };
 
-type InterpretResponse = MatchResponse & {
-  understood: Record<string, string | number>;
-  acknowledgement: string;
-};
-
 function describePreferences(prefs: Partial<Preferences>): string {
   return STEPS.map((s) => {
     const val = prefs[s.id];
@@ -178,8 +173,80 @@ export function RecommendChat() {
   const [result, setResult] = useState<MatchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [freeText, setFreeText] = useState("");
+  const [chatMode, setChatMode] = useState(false);
 
   const currentStep = stepIndex < STEPS.length ? STEPS[stepIndex] : null;
+
+  async function sendChatMessage(text: string, history: ChatMessage[]) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history.map((m) => ({ role: m.role, text: m.text })) }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.error ?? "Failed to send your message.");
+      }
+      const data: { reply: string; understood: Record<string, string | number> } = await res.json();
+      setPrefs({
+        category: String(data.understood.category),
+        setting: String(data.understood.setting),
+        size: String(data.understood.size),
+        coopImportance: String(data.understood.coopImportance),
+        researchImportance: String(data.understood.researchImportance),
+        socialLifeImportance: String(data.understood.socialLifeImportance),
+        affordabilityImportance: String(data.understood.affordabilityImportance),
+      });
+      setMessages((m) => [...m, { role: "assistant", text: data.reply }]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleChatSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const text = freeText.trim();
+    if (!text || loading) return;
+    setFreeText("");
+
+    const userMsg: ChatMessage = { role: "user", text };
+    const nextMessages = chatMode ? [...messages, userMsg] : [userMsg];
+    setChatMode(true);
+    setMessages(nextMessages);
+    await sendChatMessage(text, nextMessages);
+  }
+
+  async function handleShowMatches() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: prefs.category,
+          setting: prefs.setting,
+          size: prefs.size,
+          coopImportance: Number(prefs.coopImportance),
+          researchImportance: Number(prefs.researchImportance),
+          socialLifeImportance: Number(prefs.socialLifeImportance),
+          affordabilityImportance: Number(prefs.affordabilityImportance),
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to get recommendations.");
+      const data: MatchResponse = await res.json();
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleAnswer(option: Option) {
     if (!currentStep) return;
@@ -224,47 +291,6 @@ export function RecommendChat() {
     }
   }
 
-  async function handleFreeTextSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const text = freeText.trim();
-    if (!text || loading) return;
-
-    setMessages((m) => [...m, { role: "user", text }, { role: "assistant", text: "Let me take a look..." }]);
-    setStepIndex(STEPS.length);
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await fetch("/api/interpret", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
-      });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.error ?? "Failed to interpret your message.");
-      }
-      const data: InterpretResponse = await res.json();
-      setPrefs({
-        category: String(data.understood.category),
-        setting: String(data.understood.setting),
-        size: String(data.understood.size),
-        coopImportance: String(data.understood.coopImportance),
-        researchImportance: String(data.understood.researchImportance),
-        socialLifeImportance: String(data.understood.socialLifeImportance),
-        affordabilityImportance: String(data.understood.affordabilityImportance),
-      });
-      setMessages((m) => [...m.slice(0, -1), { role: "assistant", text: data.acknowledgement }]);
-      setResult(data);
-    } catch (err) {
-      setMessages((m) => m.slice(0, -1));
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-      setFreeText("");
-    }
-  }
-
   function handleRestart() {
     setMessages([{ role: "assistant", text: STEPS[0].question }]);
     setStepIndex(0);
@@ -272,6 +298,7 @@ export function RecommendChat() {
     setResult(null);
     setError(null);
     setFreeText("");
+    setChatMode(false);
   }
 
   if (result) {
@@ -305,31 +332,33 @@ export function RecommendChat() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[230px_1fr]">
-      <aside className="hidden md:block h-fit rounded-2xl border border-border-c bg-card p-5">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
-          Step {Math.min(stepIndex + 1, STEPS.length)} of {STEPS.length}
-        </p>
-        <ul className="space-y-3.5">
-          {STEPS.map((s, i) => {
-            const state = i < stepIndex ? "done" : i === stepIndex ? "current" : "pending";
-            return (
-              <li key={s.id} className="flex items-center gap-3 text-sm">
-                <StepStatusIcon state={state} />
-                <span className={state === "pending" ? "text-muted" : state === "current" ? "font-semibold text-ink" : "text-ink"}>
-                  {s.sidebarLabel}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </aside>
+    <div className={chatMode ? "" : "grid gap-6 md:grid-cols-[230px_1fr]"}>
+      {chatMode ? null : (
+        <aside className="hidden md:block h-fit rounded-2xl border border-border-c bg-card p-5">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+            Step {Math.min(stepIndex + 1, STEPS.length)} of {STEPS.length}
+          </p>
+          <ul className="space-y-3.5">
+            {STEPS.map((s, i) => {
+              const state = i < stepIndex ? "done" : i === stepIndex ? "current" : "pending";
+              return (
+                <li key={s.id} className="flex items-center gap-3 text-sm">
+                  <StepStatusIcon state={state} />
+                  <span className={state === "pending" ? "text-muted" : state === "current" ? "font-semibold text-ink" : "text-ink"}>
+                    {s.sidebarLabel}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
 
       <div className="space-y-6">
-        {stepIndex === 0 && messages.length === 1 ? (
-          <form onSubmit={handleFreeTextSubmit} className="rounded-2xl border border-dashed border-brand/40 bg-brand-light/40 p-4">
+        {!chatMode && stepIndex === 0 && messages.length === 1 ? (
+          <form onSubmit={handleChatSubmit} className="rounded-2xl border border-dashed border-brand/40 bg-brand-light/40 p-4">
             <label htmlFor="free-text" className="block text-sm font-medium text-ink mb-2">
-              Prefer to just describe what you want? Type it in your own words.
+              Prefer to just chat instead? Type it in your own words — you can keep going back and forth.
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
@@ -344,12 +373,12 @@ export function RecommendChat() {
                 disabled={!freeText.trim()}
                 className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
               >
-                Find my match
+                Start chatting
               </button>
             </div>
           </form>
         ) : null}
-        {stepIndex === 0 && messages.length === 1 ? (
+        {!chatMode && stepIndex === 0 && messages.length === 1 ? (
           <p className="text-center text-xs uppercase tracking-wide text-muted">— or answer step by step below —</p>
         ) : null}
 
@@ -376,7 +405,37 @@ export function RecommendChat() {
           ) : null}
         </div>
 
-        {currentStep ? (
+        {chatMode ? (
+          <div className="space-y-3">
+            <form onSubmit={handleChatSubmit} className="flex flex-col sm:flex-row gap-2">
+              <input
+                value={freeText}
+                onChange={(e) => setFreeText(e.target.value)}
+                placeholder="Type anything — ask a question, add a preference, or say what's on your mind..."
+                disabled={loading}
+                className="flex-1 rounded-lg border border-border-c bg-card px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={!freeText.trim() || loading}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              >
+                Send
+              </button>
+            </form>
+            <div className="flex justify-end">
+              <button
+                onClick={handleShowMatches}
+                disabled={loading || !prefs.category}
+                className="rounded-full border-2 border-brand px-5 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white disabled:opacity-40"
+              >
+                Show my matches
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {!chatMode && currentStep ? (
           <div>
             <p className="mb-3 text-sm font-medium text-ink">{currentStep.question}</p>
             <div className="flex flex-wrap gap-2">

@@ -8,10 +8,16 @@
 
 const submissionsByIp = new Map<string, number[]>();
 const lastReviewByIpAndTarget = new Map<string, number>();
+const chatMessagesByIp = new Map<string, number[]>();
 
 const MAX_SUBMISSIONS_PER_WINDOW = 5;
 const SUBMISSION_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const SAME_TARGET_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+// Separate, more generous limit for the AI recommender chat — a real
+// back-and-forth conversation needs far more than the 5/hour review limit.
+const MAX_CHAT_MESSAGES_PER_WINDOW = 30;
+const CHAT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 
 export function getClientIp(request: Request): string {
   const forwardedFor = request.headers.get("x-forwarded-for");
@@ -29,6 +35,19 @@ export function checkSubmissionRate(ip: string): boolean {
   }
   timestamps.push(now);
   submissionsByIp.set(ip, timestamps);
+  return true;
+}
+
+/** Returns true if this IP is still under its rolling chat-message limit. */
+export function checkChatRate(ip: string): boolean {
+  const now = Date.now();
+  const timestamps = (chatMessagesByIp.get(ip) ?? []).filter((t) => now - t < CHAT_WINDOW_MS);
+  if (timestamps.length >= MAX_CHAT_MESSAGES_PER_WINDOW) {
+    chatMessagesByIp.set(ip, timestamps);
+    return false;
+  }
+  timestamps.push(now);
+  chatMessagesByIp.set(ip, timestamps);
   return true;
 }
 
