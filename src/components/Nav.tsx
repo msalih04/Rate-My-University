@@ -32,7 +32,7 @@ export function Nav() {
             href="/recommend"
             className="rounded-full bg-ink px-4 py-2 text-[var(--background)] transition-opacity hover:opacity-90"
           >
-            AI Recommender
+            Compass
           </Link>
           <ThemeToggle />
           <AccountMenu />
