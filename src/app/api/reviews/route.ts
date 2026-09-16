@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkSubmissionRate, checkTargetCooldown, getClientIp } from "@/lib/rateLimit";
 
 const RATING_KEYS = [
   "overallRating",
@@ -10,6 +11,14 @@ const RATING_KEYS = [
 ] as const;
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  if (!checkSubmissionRate(ip)) {
+    return NextResponse.json(
+      { error: "You're submitting reviews too quickly. Please try again later." },
+      { status: 429 },
+    );
+  }
+
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
@@ -49,6 +58,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Program not found for this university." }, { status: 404 });
     }
     validProgramId = program.id;
+  }
+
+  if (!checkTargetCooldown(ip, `${universityId}:${validProgramId ?? "university"}`)) {
+    return NextResponse.json(
+      { error: "You've already reviewed this recently — thanks for your input!" },
+      { status: 429 },
+    );
   }
 
   const review = await prisma.review.create({

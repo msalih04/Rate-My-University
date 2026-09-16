@@ -9,6 +9,7 @@ export const PROGRAM_CATEGORIES = [
   "ARTS_HUMANITIES",
   "AGRICULTURE_ENVIRONMENT",
   "MEDIA_COMMUNICATIONS",
+  "EDUCATION",
 ] as const;
 
 export type ProgramCategory = (typeof PROGRAM_CATEGORIES)[number];
@@ -24,6 +25,7 @@ export const PROGRAM_CATEGORY_LABELS: Record<ProgramCategory, string> = {
   ARTS_HUMANITIES: "Arts & Humanities",
   AGRICULTURE_ENVIRONMENT: "Agriculture & Environment",
   MEDIA_COMMUNICATIONS: "Media & Communications",
+  EDUCATION: "Education",
 };
 
 export const SETTINGS = ["Big City", "Mid-Size City", "Small City"] as const;
