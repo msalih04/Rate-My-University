@@ -9,7 +9,7 @@ const prisma = new PrismaClient({ adapter });
 
 // NOTE ON DATA: University-level stats (tuition, population, setting) are
 // reasonable public approximations, not scraped or officially verified
-// figures — treat them as illustrative rather than authoritative. Reviews
+// figures, treat them as illustrative rather than authoritative. Reviews
 // below are original, clearly-synthetic sample content written for this
 // demo, not reproductions of real student reviews from any other site.
 
@@ -313,7 +313,7 @@ const universities: UniversitySeed[] = [
         category: "ARTS_HUMANITIES",
         hasCoop: false,
         description:
-          "A small, elite interdisciplinary honours program combining humanities, sciences, and independent research — one of the hardest programs to get into at Mac.",
+          "A small, elite interdisciplinary honours program combining humanities, sciences, and independent research. One of the hardest programs to get into at Mac.",
       },
       {
         slug: "software-engineering",
@@ -640,7 +640,7 @@ const universities: UniversitySeed[] = [
     researchIntensity: 3,
     campusVibeBaseline: 5,
     description:
-      "A smaller school sharing the Waterloo region, best known for the Lazaridis School of Business & Economics and a distinctly warm, spirited, community-driven undergrad culture — often cited as one of Ontario's friendliest campuses despite being right next door to Waterloo.",
+      "A smaller school sharing the Waterloo region, best known for the Lazaridis School of Business & Economics and a distinctly warm, spirited, community-driven undergrad culture. Often cited as one of Ontario's friendliest campuses despite being right next door to Waterloo.",
     website: "https://www.wlu.ca",
     programs: [
       {
@@ -741,7 +741,7 @@ type ReviewSeed = {
 };
 
 const reviews: ReviewSeed[] = [
-  // Waterloo — university-level
+  // Waterloo: university-level
   {
     universitySlug: "waterloo",
     authorName: "Anonymous",
@@ -752,7 +752,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 5,
     valueRating: 4,
     comment:
-      "Co-op completely changed my career trajectory — I graduated with 2 years of real work experience. Just know the social scene is what you make of it; it's not a party school.",
+      "Co-op completely changed my career trajectory. I graduated with 2 years of real work experience. Just know the social scene is what you make of it; it's not a party school.",
   },
   {
     universitySlug: "waterloo",
@@ -766,7 +766,7 @@ const reviews: ReviewSeed[] = [
     comment:
       "Winters are brutal on a campus this spread out, but between co-op terms and the startup culture around campus, it's the best place in Canada to build a career in tech.",
   },
-  // Waterloo — program-level
+  // Waterloo: program-level
   {
     universitySlug: "waterloo",
     programSlug: "computer-science",
@@ -804,7 +804,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "If you love proofs, this is heaven — the Faculty of Math has resources no other Canadian school can match, from actuarial clubs to combinatorics research groups.",
+      "If you love proofs, this is heaven. The Faculty of Math has resources no other Canadian school can match, from actuarial clubs to combinatorics research groups.",
   },
   {
     universitySlug: "waterloo",
@@ -817,7 +817,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Design teams (Formula SAE, Baja) are the real highlight here — way more hands-on than I expected going in, and great co-op employers come specifically to recruit us.",
+      "Design teams (Formula SAE, Baja) are the real highlight here. Way more hands-on than I expected going in, and great co-op employers come specifically to recruit us.",
   },
   {
     universitySlug: "waterloo",
@@ -843,7 +843,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 5,
     valueRating: 4,
     comment:
-      "ECE at Waterloo is a grind but the breadth — hardware, embedded, signal processing — means co-op options are everywhere from chip design to robotics startups.",
+      "ECE at Waterloo is a grind but the breadth (hardware, embedded, signal processing) means co-op options are everywhere from chip design to robotics startups.",
   },
   {
     universitySlug: "waterloo",
@@ -856,7 +856,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 4,
     comment:
-      "Solid lab facilities and the co-op option is underrated compared to Waterloo's tech programs — got a great biotech placement in second year.",
+      "Solid lab facilities and the co-op option is underrated compared to Waterloo's tech programs. Got a great biotech placement in second year.",
   },
   {
     universitySlug: "waterloo",
@@ -869,7 +869,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "More quantitative than most economics programs, which pays off — co-op placements skew toward fintech and consulting rather than generic office roles.",
+      "More quantitative than most economics programs, which pays off. Co-op placements skew toward fintech and consulting rather than generic office roles.",
   },
   {
     universitySlug: "waterloo",
@@ -882,7 +882,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 4,
     comment:
-      "Great foundation if you're aiming for physio or grad school — the co-op option got me clinical hours most programs elsewhere don't offer until much later.",
+      "Great foundation if you're aiming for physio or grad school. The co-op option got me clinical hours most programs elsewhere don't offer until much later.",
   },
   {
     universitySlug: "waterloo",
@@ -895,10 +895,10 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Studio culture in Cambridge is intense but incredibly tight-knit — small cohort, dedicated faculty, and co-op terms with real architecture firms from second year on.",
+      "Studio culture in Cambridge is intense but incredibly tight-knit. Small cohort, dedicated faculty, and co-op terms with real architecture firms from second year on.",
   },
 
-  // UofT — university-level
+  // UofT: university-level
   {
     universitySlug: "uoft",
     authorName: "Anonymous",
@@ -909,7 +909,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "The name opens doors and the research opportunities as an undergrad were incredible, but you have to be proactive — nobody holds your hand in a school this size.",
+      "The name opens doors and the research opportunities as an undergrad were incredible, but you have to be proactive. Nobody holds your hand in a school this size.",
   },
   {
     universitySlug: "uoft",
@@ -923,7 +923,7 @@ const reviews: ReviewSeed[] = [
     comment:
       "It can feel anonymous at first, especially in first-year lecture halls of 1500 people, but once you find your college and clubs it opens up a lot.",
   },
-  // UofT — program-level
+  // UofT: program-level
   {
     universitySlug: "uoft",
     programSlug: "computer-science",
@@ -935,7 +935,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "The AI research pedigree here is unreal — getting to take courses adjacent to Vector Institute researchers was worth the lack of formal co-op.",
+      "The AI research pedigree here is unreal. Getting to take courses adjacent to Vector Institute researchers was worth the lack of formal co-op.",
   },
   {
     universitySlug: "uoft",
@@ -948,7 +948,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "EngSci is the hardest undergrad program I know of in Canada — brutal first two years, but the flexibility to pick a specialized major after is incredible.",
+      "EngSci is the hardest undergrad program I know of in Canada. Brutal first two years, but the flexibility to pick a specialized major after is incredible.",
   },
   {
     universitySlug: "uoft",
@@ -974,7 +974,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 3,
     comment:
-      "Great if you want the pre-med route and can handle huge lecture sections — office hours and TAs are the key to actually getting help.",
+      "Great if you want the pre-med route and can handle huge lecture sections. Office hours and TAs are the key to actually getting help.",
   },
   {
     universitySlug: "uoft",
@@ -987,7 +987,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Being downtown means guest lecturers from actual government and think tanks — hard to replicate that access anywhere else in Ontario.",
+      "Being downtown means guest lecturers from actual government and think tanks. Hard to replicate that access anywhere else in Ontario.",
   },
   {
     universitySlug: "uoft",
@@ -1000,7 +1000,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 3,
     comment:
-      "Huge range of research labs to get involved in if you email professors directly — the department is enormous so nobody will chase you down for you.",
+      "Huge range of research labs to get involved in if you email professors directly. The department is enormous so nobody will chase you down for you.",
   },
   {
     universitySlug: "uoft",
@@ -1013,7 +1013,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Rigorous and theory-heavy, which some people love and others find dry — pairs really well with a Rotman Commerce double major for recruiting.",
+      "Rigorous and theory-heavy, which some people love and others find dry. Pairs really well with a Rotman Commerce double major for recruiting.",
   },
   {
     universitySlug: "uoft",
@@ -1026,7 +1026,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Clinical placements at some of the best teaching hospitals in the country — competitive to get in but the training quality shows immediately on the floor.",
+      "Clinical placements at some of the best teaching hospitals in the country. Competitive to get in but the training quality shows immediately on the floor.",
   },
   {
     universitySlug: "uoft",
@@ -1052,10 +1052,10 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 3,
     comment:
-      "Small program size means you actually get to know your professors — research opportunities in nanomaterials labs are available from second year.",
+      "Small program size means you actually get to know your professors. Research opportunities in nanomaterials labs are available from second year.",
   },
 
-  // McMaster — university-level
+  // McMaster: university-level
   {
     universitySlug: "mcmaster",
     authorName: "Anonymous",
@@ -1078,9 +1078,9 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "The research output here is way higher than people give McMaster credit for — being close to Toronto without the size and cost is a big plus too.",
+      "The research output here is way higher than people give McMaster credit for. Being close to Toronto without the size and cost is a big plus too.",
   },
-  // McMaster — program-level
+  // McMaster: program-level
   {
     universitySlug: "mcmaster",
     programSlug: "health-sciences",
@@ -1118,7 +1118,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 5,
     valueRating: 4,
     comment:
-      "DeGroote's healthcare management specialization is unique — nowhere else in Ontario pairs business training with McMaster's medical research ecosystem.",
+      "DeGroote's healthcare management specialization is unique. Nowhere else in Ontario pairs business training with McMaster's medical research ecosystem.",
   },
   {
     universitySlug: "mcmaster",
@@ -1131,7 +1131,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 4,
     comment:
-      "Great labs and access to varsity athletes for research — a lot of my classmates went straight into physio school after.",
+      "Great labs and access to varsity athletes for research. A lot of my classmates went straight into physio school after.",
   },
   {
     universitySlug: "mcmaster",
@@ -1157,7 +1157,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "The PBL nursing model matches the Health Sciences philosophy — took adjustment but clinical placements across Hamilton hospitals were excellent.",
+      "The PBL nursing model matches the Health Sciences philosophy. Took adjustment but clinical placements across Hamilton hospitals were excellent.",
   },
   {
     universitySlug: "mcmaster",
@@ -1170,7 +1170,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "PNB is genuinely unique to McMaster — getting neuroscience lab access as an undergrad this early is rare, and the professors are very approachable.",
+      "PNB is genuinely unique to McMaster. Getting neuroscience lab access as an undergrad this early is rare, and the professors are very approachable.",
   },
   {
     universitySlug: "mcmaster",
@@ -1183,7 +1183,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "Small, intense, and interdisciplinary — the independent research project in fourth year is the closest thing to a grad-school experience as an undergrad.",
+      "Small, intense, and interdisciplinary. The independent research project in fourth year is the closest thing to a grad-school experience as an undergrad.",
   },
   {
     universitySlug: "mcmaster",
@@ -1212,7 +1212,7 @@ const reviews: ReviewSeed[] = [
       "Strong ties to McMaster's materials science institutes mean upper-year research opportunities are easy to find if you ask around.",
   },
 
-  // Guelph — university-level
+  // Guelph: university-level
   {
     universitySlug: "guelph",
     authorName: "Anonymous",
@@ -1237,7 +1237,7 @@ const reviews: ReviewSeed[] = [
     comment:
       "Campus is genuinely beautiful and walkable, and class sizes are smaller than most other Ontario schools even in first year.",
   },
-  // Guelph — program-level
+  // Guelph: program-level
   {
     universitySlug: "guelph",
     programSlug: "biomedical-science",
@@ -1249,7 +1249,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "If vet school is the goal, this is the most direct pipeline in Canada — access to OVC facilities as an undergrad is a huge advantage.",
+      "If vet school is the goal, this is the most direct pipeline in Canada. Access to OVC facilities as an undergrad is a huge advantage.",
   },
   {
     universitySlug: "guelph",
@@ -1262,7 +1262,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "Field courses here are the real deal — spent weeks doing actual fieldwork in conservation areas, not just lab simulations.",
+      "Field courses here are the real deal. Spent weeks doing actual fieldwork in conservation areas, not just lab simulations.",
   },
   {
     universitySlug: "guelph",
@@ -1288,7 +1288,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "The food and agribusiness specialization is genuinely unique — no other business school in Ontario has this depth in the sector.",
+      "The food and agribusiness specialization is genuinely unique. No other business school in Ontario has this depth in the sector.",
   },
   {
     universitySlug: "guelph",
@@ -1314,7 +1314,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "The animal science facilities on campus are incredible for hands-on learning — this is exactly why people choose Guelph over anywhere else for this field.",
+      "The animal science facilities on campus are incredible for hands-on learning. This is exactly why people choose Guelph over anywhere else for this field.",
   },
   {
     universitySlug: "guelph",
@@ -1327,7 +1327,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 5,
     valueRating: 4,
     comment:
-      "Every major food company recruits directly from this program — placement rates are excellent and the food processing labs are top-tier.",
+      "Every major food company recruits directly from this program. Placement rates are excellent and the food processing labs are top-tier.",
   },
   {
     universitySlug: "guelph",
@@ -1369,7 +1369,7 @@ const reviews: ReviewSeed[] = [
       "A genuinely niche program that opens doors into municipal and environmental engineering roles most other schools don't specifically train for.",
   },
 
-  // TMU — university-level
+  // TMU: university-level
   {
     universitySlug: "tmu",
     authorName: "Anonymous",
@@ -1382,7 +1382,7 @@ const reviews: ReviewSeed[] = [
     comment:
       "Being right in the middle of downtown Toronto means real internships and industry connections from year one, but don't expect a traditional campus feel.",
   },
-  // TMU — program-level
+  // TMU: program-level
   {
     universitySlug: "tmu",
     programSlug: "journalism",
@@ -1407,7 +1407,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 5,
     valueRating: 4,
     comment:
-      "Very career-focused curriculum with real case competitions — recruiters specifically target Ted Rogers students for retail and marketing roles.",
+      "Very career-focused curriculum with real case competitions. Recruiters specifically target Ted Rogers students for retail and marketing roles.",
   },
   {
     universitySlug: "tmu",
@@ -1420,7 +1420,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "Program has improved a lot in the last few years — the optional co-op combined with being downtown makes finding internships pretty easy.",
+      "Program has improved a lot in the last few years. The optional co-op combined with being downtown makes finding internships pretty easy.",
   },
   {
     universitySlug: "tmu",
@@ -1433,7 +1433,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "One of the most accredited and respected architectural science programs in the country — heavy workload but the studio culture is excellent.",
+      "One of the most accredited and respected architectural science programs in the country. Heavy workload but the studio culture is excellent.",
   },
   {
     universitySlug: "tmu",
@@ -1446,7 +1446,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "The final year runway show is a legitimate industry event — designers and buyers actually show up, which is rare for an undergrad program.",
+      "The final year runway show is a legitimate industry event. Designers and buyers actually show up, which is rare for an undergrad program.",
   },
   {
     universitySlug: "tmu",
@@ -1472,7 +1472,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "Field placements start early and are genuinely useful — being downtown means access to a huge range of community agencies to work with.",
+      "Field placements start early and are genuinely useful. Being downtown means access to a huge range of community agencies to work with.",
   },
   {
     universitySlug: "tmu",
@@ -1485,7 +1485,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "Great hands-on production experience with real studio equipment — a lot of alumni end up at Canadian broadcasters and streaming companies.",
+      "Great hands-on production experience with real studio equipment. A lot of alumni end up at Canadian broadcasters and streaming companies.",
   },
   {
     universitySlug: "tmu",
@@ -1514,7 +1514,7 @@ const reviews: ReviewSeed[] = [
       "Solid intro program with flexible upper-year electives, though class sizes in first year are still pretty large.",
   },
 
-  // Queen's — university-level
+  // Queen's: university-level
   {
     universitySlug: "queens",
     authorName: "Anonymous",
@@ -1525,7 +1525,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "The school spirit here is on another level — Homecoming alone is worth the experience. Small city, but everything revolves around the university.",
+      "The school spirit here is on another level. Homecoming alone is worth the experience. Small city, but everything revolves around the university.",
   },
   {
     universitySlug: "queens",
@@ -1537,9 +1537,9 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 3,
     comment:
-      "First year residence experience is genuinely one of the best in Canada — almost everyone lives on or near campus, which builds a real sense of community fast.",
+      "First year residence experience is genuinely one of the best in Canada. Almost everyone lives on or near campus, which builds a real sense of community fast.",
   },
-  // Queen's — program-level
+  // Queen's: program-level
   {
     universitySlug: "queens",
     programSlug: "commerce",
@@ -1564,7 +1564,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "The engineering culture here (jackets, frosh week, faculty pride) is unlike anywhere else — academically rigorous but the community carries you through.",
+      "The engineering culture here (jackets, frosh week, faculty pride) is unlike anywhere else. Academically rigorous but the community carries you through.",
   },
   {
     universitySlug: "queens",
@@ -1590,7 +1590,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Great placement into law school — professors are very willing to write strong references if you actually show up to office hours.",
+      "Great placement into law school. Professors are very willing to write strong references if you actually show up to office hours.",
   },
   {
     universitySlug: "queens",
@@ -1629,7 +1629,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 3,
     comment:
-      "One of the most oversubscribed majors on campus for a reason — research opportunities open up quickly once you're in the program.",
+      "One of the most oversubscribed majors on campus for a reason. Research opportunities open up quickly once you're in the program.",
   },
   {
     universitySlug: "queens",
@@ -1668,10 +1668,10 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 3,
     comment:
-      "Getting a B.Ed alongside your bachelor's degree in five years is a huge head start — practicum placements start earlier than most teacher's college programs.",
+      "Getting a B.Ed alongside your bachelor's degree in five years is a huge head start. Practicum placements start earlier than most teacher's college programs.",
   },
 
-  // Laurier — university-level
+  // Laurier: university-level
   {
     universitySlug: "laurier",
     authorName: "Anonymous",
@@ -1682,7 +1682,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 5,
     comment:
-      "Smaller school but honestly the friendliest campus I've visited — professors know your name. Being next to Waterloo also means you get the tech-region perks.",
+      "Smaller school but honestly the friendliest campus I've visited. Professors know your name. Being next to Waterloo also means you get the tech-region perks.",
   },
   {
     universitySlug: "laurier",
@@ -1694,9 +1694,9 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 5,
     comment:
-      "The community feel here is real — clubs, intramurals, and residence life are all very tight-knit compared to bigger schools nearby.",
+      "The community feel here is real. Clubs, intramurals, and residence life are all very tight-knit compared to bigger schools nearby.",
   },
-  // Laurier — program-level
+  // Laurier: program-level
   {
     universitySlug: "laurier",
     programSlug: "business-economics",
@@ -1708,7 +1708,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "The Lazaridis alumni network punches above its weight for a school this size — co-op placements into finance are consistently strong.",
+      "The Lazaridis alumni network punches above its weight for a school this size. Co-op placements into finance are consistently strong.",
   },
   {
     universitySlug: "laurier",
@@ -1734,7 +1734,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 4,
     comment:
-      "One of Laurier's most popular programs for a reason — research assistant positions are easier to land here than at bigger universities.",
+      "One of Laurier's most popular programs for a reason. Research assistant positions are easier to land here than at bigger universities.",
   },
   {
     universitySlug: "laurier",
@@ -1747,7 +1747,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 4,
     comment:
-      "The Faculty of Music facilities and performance opportunities are genuinely excellent for a school this size — music therapy stream is a standout.",
+      "The Faculty of Music facilities and performance opportunities are genuinely excellent for a school this size. Music therapy stream is a standout.",
   },
   {
     universitySlug: "laurier",
@@ -1773,7 +1773,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 3,
     valueRating: 4,
     comment:
-      "Close-knit program with good lab access — a lot of students here are aiming for physiotherapy or kinesiology grad school.",
+      "Close-knit program with good lab access. A lot of students here are aiming for physiotherapy or kinesiology grad school.",
   },
   {
     universitySlug: "laurier",
@@ -1812,7 +1812,7 @@ const reviews: ReviewSeed[] = [
     careerSupportRating: 4,
     valueRating: 4,
     comment:
-      "One of the most popular social science majors at Laurier — strong placement into policing and law programs after graduation.",
+      "One of the most popular social science majors at Laurier. Strong placement into policing and law programs after graduation.",
   },
 ];
 
