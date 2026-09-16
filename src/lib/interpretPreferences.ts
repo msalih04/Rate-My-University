@@ -21,17 +21,25 @@ export type InterpretedPreferences = {
   reply: string;
 };
 
-const SYSTEM_PROMPT = `You help Ontario high school students describe, in their own words, what they're looking for in a university. Read their free-text message and extract structured preferences.
-
-Field of study categories you can choose from: ${PROGRAM_CATEGORIES.map((c) => `${c} (${PROGRAM_CATEGORY_LABELS[c as ProgramCategory]})`).join(", ")}.
+const PREFERENCE_FIELDS_PROMPT = `Field of study categories you can choose from: ${PROGRAM_CATEGORIES.map((c) => `${c} (${PROGRAM_CATEGORY_LABELS[c as ProgramCategory]})`).join(", ")}.
 If no field of study is mentioned or they say they're undecided, use NO_PREFERENCE.
 
 Campus setting options: ${SETTINGS.join(", ")}, or NO_PREFERENCE if not mentioned.
 School size options: ${SIZE_CATEGORIES.join(", ")}, or NO_PREFERENCE if not mentioned.
 
-For coopImportance, researchImportance, socialLifeImportance, and affordabilityImportance, infer a 1-5 importance score from context (1 = not mentioned/not important, 3 = neutral/default, 5 = clearly a top priority). Don't assume high importance for anything the student didn't actually signal.
+For coopImportance, researchImportance, socialLifeImportance, and affordabilityImportance, infer a 1-5 importance score from context (1 = not mentioned/not important, 3 = neutral/default, 5 = clearly a top priority). Don't assume high importance for anything the student didn't actually signal.`;
+
+const SYSTEM_PROMPT = `You help Ontario high school students describe, in their own words, what they're looking for in a university. Read their free-text message and extract structured preferences.
+
+${PREFERENCE_FIELDS_PROMPT}
 
 Write "reply" as a short, friendly sentence or two reflecting back what you picked up, as if you're a helpful admissions counselor confirming you understood them.`;
+
+const CHAT_SYSTEM_PROMPT = `You are a friendly Ontario university admissions counselor having an ongoing back-and-forth chat with a high school student to understand what they're looking for. Read the full conversation history and extract the student's cumulative preferences from everything they've said so far — a later message can update or override an earlier one.
+
+${PREFERENCE_FIELDS_PROMPT}
+
+The student can type whatever they want, so treat this as a real conversation, not a form: if you're missing a piece of information you're curious about, ask a short, natural follow-up question in "reply". If you feel you understand them well enough already, say so and mention they can click "Show my matches" whenever they're ready, or ask if there's anything else they'd like to add. Keep "reply" to 1-3 conversational sentences.`;
 
 function heuristicParse(message: string): InterpretedPreferences {
   const text = message.toLowerCase();
@@ -115,5 +123,55 @@ export async function interpretPreferencesFromText(message: string): Promise<Int
     return { preferences: preferences as Preferences, reply };
   } catch {
     return heuristicParse(message);
+  }
+}
+
+export type ChatTurn = { role: "user" | "assistant"; text: string };
+
+const MAX_CHAT_HISTORY_TURNS = 20;
+
+/**
+ * Multi-turn version: reads the whole conversation so far (not just the
+ * latest message) so preferences carry forward and can be refined turn by
+ * turn, e.g. "actually I don't care about research after all".
+ */
+export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise<InterpretedPreferences> {
+  const lastUserText = [...history].reverse().find((m) => m.role === "user")?.text ?? "";
+  const client = getGeminiClient();
+  if (!client) {
+    const allUserText = history
+      .filter((m) => m.role === "user")
+      .map((m) => m.text)
+      .join(". ");
+    return heuristicParse(allUserText || lastUserText);
+  }
+
+  try {
+    const contents = history.slice(-MAX_CHAT_HISTORY_TURNS).map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.text.slice(0, 2000) }],
+    }));
+
+    const response = await client.models.generateContent({
+      model: GEMINI_MODEL,
+      contents,
+      config: {
+        systemInstruction: CHAT_SYSTEM_PROMPT,
+        responseMimeType: "application/json",
+        responseJsonSchema: PREFERENCES_JSON_SCHEMA,
+        maxOutputTokens: 500,
+      },
+    });
+
+    const text = response.text;
+    if (!text) return heuristicParse(lastUserText);
+
+    const parsed = PreferencesSchema.safeParse(JSON.parse(text));
+    if (!parsed.success) return heuristicParse(lastUserText);
+
+    const { reply, ...preferences } = parsed.data;
+    return { preferences: preferences as Preferences, reply };
+  } catch {
+    return heuristicParse(lastUserText);
   }
 }
