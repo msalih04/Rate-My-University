@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AccountMenu } from "@/components/AccountMenu";
 
 export function Nav() {
   const pathname = usePathname();
@@ -34,6 +35,7 @@ export function Nav() {
             AI Recommender
           </Link>
           <ThemeToggle />
+          <AccountMenu />
         </nav>
       </div>
     </header>

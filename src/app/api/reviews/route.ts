@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkSubmissionRate, checkTargetCooldown, getClientIp } from "@/lib/rateLimit";
+import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 
 const RATING_KEYS = [
   "overallRating",
@@ -11,6 +12,17 @@ const RATING_KEYS = [
 ] as const;
 
 export async function POST(request: Request) {
+  // Accounts are opt-in per deployment (see NEXT_PUBLIC_COGNITO_* in .env.example).
+  // Once configured, writing a review requires a signed-in, MFA-verified account.
+  let sessionUserId: string | undefined;
+  if (isCognitoConfigured()) {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json({ error: "Please sign in to write a review." }, { status: 401 });
+    }
+    sessionUserId = sessionUser.id;
+  }
+
   const ip = getClientIp(request);
   if (!checkSubmissionRate(ip)) {
     return NextResponse.json(
@@ -72,6 +84,7 @@ export async function POST(request: Request) {
       universityId,
       programId: validProgramId,
       targetType: validProgramId ? "PROGRAM" : "UNIVERSITY",
+      userId: sessionUserId,
       studentStatus,
       authorName: typeof authorName === "string" && authorName.trim() ? authorName.trim().slice(0, 60) : "Anonymous",
       comment: comment.trim().slice(0, 2000),
