@@ -107,6 +107,21 @@ type MatchResponse = {
   matches: Match[];
 };
 
+type InterpretResponse = MatchResponse & {
+  understood: Record<string, string | number>;
+  acknowledgement: string;
+};
+
+function describePreferences(prefs: Partial<Preferences>): string {
+  return STEPS.map((s) => {
+    const val = prefs[s.id];
+    return s.options.find((o) => o.value === val)?.label;
+  })
+    .filter(Boolean)
+    .join(" · ")
+    .toLowerCase();
+}
+
 function StepStatusIcon({ state }: { state: "done" | "current" | "pending" }) {
   if (state === "done") {
     return (
@@ -162,6 +177,7 @@ export function RecommendChat() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<MatchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [freeText, setFreeText] = useState("");
 
   const currentStep = stepIndex < STEPS.length ? STEPS[stepIndex] : null;
 
@@ -208,28 +224,63 @@ export function RecommendChat() {
     }
   }
 
+  async function handleFreeTextSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const text = freeText.trim();
+    if (!text || loading) return;
+
+    setMessages((m) => [...m, { role: "user", text }, { role: "assistant", text: "Let me take a look..." }]);
+    setStepIndex(STEPS.length);
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.error ?? "Failed to interpret your message.");
+      }
+      const data: InterpretResponse = await res.json();
+      setPrefs({
+        category: String(data.understood.category),
+        setting: String(data.understood.setting),
+        size: String(data.understood.size),
+        coopImportance: String(data.understood.coopImportance),
+        researchImportance: String(data.understood.researchImportance),
+        socialLifeImportance: String(data.understood.socialLifeImportance),
+        affordabilityImportance: String(data.understood.affordabilityImportance),
+      });
+      setMessages((m) => [...m.slice(0, -1), { role: "assistant", text: data.acknowledgement }]);
+      setResult(data);
+    } catch (err) {
+      setMessages((m) => m.slice(0, -1));
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+      setFreeText("");
+    }
+  }
+
   function handleRestart() {
     setMessages([{ role: "assistant", text: STEPS[0].question }]);
     setStepIndex(0);
     setPrefs({});
     setResult(null);
     setError(null);
+    setFreeText("");
   }
 
   if (result) {
-    const answerSummary = STEPS.map((s) => {
-      const val = prefs[s.id];
-      return s.options.find((o) => o.value === val)?.label;
-    })
-      .filter(Boolean)
-      .join(" · ");
-
     return (
       <div>
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="font-serif text-2xl text-ink">Your best-fit Ontario schools</h2>
-            <p className="mt-1 text-sm text-muted">Ranked from your answers: {answerSummary.toLowerCase()}.</p>
+            <p className="mt-1 text-sm text-muted">Ranked from your answers: {describePreferences(prefs)}.</p>
           </div>
           <button
             onClick={handleRestart}
@@ -275,6 +326,33 @@ export function RecommendChat() {
       </aside>
 
       <div className="space-y-6">
+        {stepIndex === 0 && messages.length === 1 ? (
+          <form onSubmit={handleFreeTextSubmit} className="rounded-2xl border border-dashed border-brand/40 bg-brand-light/40 p-4">
+            <label htmlFor="free-text" className="block text-sm font-medium text-ink mb-2">
+              Prefer to just describe what you want? Type it in your own words.
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="free-text"
+                value={freeText}
+                onChange={(e) => setFreeText(e.target.value)}
+                placeholder="e.g. I want to study computer science somewhere affordable in a big city, with strong co-op..."
+                className="flex-1 rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!freeText.trim()}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              >
+                Find my match
+              </button>
+            </div>
+          </form>
+        ) : null}
+        {stepIndex === 0 && messages.length === 1 ? (
+          <p className="text-center text-xs uppercase tracking-wide text-muted">— or answer step by step below —</p>
+        ) : null}
+
         <div className="space-y-4 rounded-2xl border border-border-c bg-card p-6">
           {messages.map((m, i) =>
             m.role === "assistant" ? (

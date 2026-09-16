@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { summarizeReviews } from "@/lib/ratings";
-import { rankUniversities, type Preferences, type UniversityForMatch } from "@/lib/recommend";
-import { generateRecommendationSummary } from "@/lib/aiSummary";
+import { getRecommendationResult } from "@/lib/getRankedMatches";
+import type { Preferences } from "@/lib/recommend";
 import { PROGRAM_CATEGORIES, SETTINGS, SIZE_CATEGORIES } from "@/lib/categories";
 
 function isValidPreferences(body: unknown): body is Preferences {
@@ -34,67 +32,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid preferences payload." }, { status: 400 });
   }
 
-  const universities = await prisma.university.findMany({
-    include: {
-      programs: { include: { reviews: true } },
-      reviews: { where: { programId: null } },
-    },
-  });
-
-  const forMatch: UniversityForMatch[] = universities.map((u) => {
-    const uniSummary = summarizeReviews(u.reviews);
-    return {
-      id: u.id,
-      slug: u.slug,
-      name: u.name,
-      shortName: u.shortName,
-      city: u.city,
-      setting: u.setting,
-      sizeCategory: u.sizeCategory,
-      avgTuitionCAD: u.avgTuitionCAD,
-      coopStrength: u.coopStrength,
-      researchIntensity: u.researchIntensity,
-      campusVibeBaseline: u.campusVibeBaseline,
-      overallRating: uniSummary.count > 0 ? uniSummary.overall : null,
-      campusLifeRating: uniSummary.count > 0 ? uniSummary.campusLife : null,
-      programs: u.programs.map((p) => {
-        const pSummary = summarizeReviews(p.reviews);
-        return {
-          id: p.id,
-          slug: p.slug,
-          name: p.name,
-          category: p.category,
-          hasCoop: p.hasCoop,
-          overallRating: pSummary.count > 0 ? pSummary.overall : null,
-        };
-      }),
-    };
-  });
-
-  const ranked = rankUniversities(forMatch, body);
-  const top = ranked.slice(0, 4);
-
-  const summary = await generateRecommendationSummary(top, body);
-
-  return NextResponse.json({
-    summary,
-    matches: top.map((m) => ({
-      score: m.score,
-      reasons: m.reasons,
-      matchedProgram: m.matchedProgram
-        ? { id: m.matchedProgram.id, slug: m.matchedProgram.slug, name: m.matchedProgram.name }
-        : null,
-      university: {
-        id: m.university.id,
-        slug: m.university.slug,
-        name: m.university.name,
-        shortName: m.university.shortName,
-        city: m.university.city,
-        setting: m.university.setting,
-        sizeCategory: m.university.sizeCategory,
-        avgTuitionCAD: m.university.avgTuitionCAD,
-        overallRating: m.university.overallRating,
-      },
-    })),
-  });
+  const result = await getRecommendationResult(body);
+  return NextResponse.json(result);
 }
