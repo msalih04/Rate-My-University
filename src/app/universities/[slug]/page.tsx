@@ -56,7 +56,7 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm">
             <StarRating value={uniSummary.count > 0 ? uniSummary.overall : 0} />
-            <span className="font-semibold">{uniSummary.count > 0 ? uniSummary.overall.toFixed(1) : "—"}</span>
+            <span className="font-semibold">{uniSummary.count > 0 ? uniSummary.overall.toFixed(1) : "-"}</span>
             <span className="text-white/50">
               · {uniSummary.count} review{uniSummary.count === 1 ? "" : "s"}
             </span>

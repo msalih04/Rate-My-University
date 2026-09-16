@@ -15,7 +15,7 @@ export function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
   if (reviews.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border-c p-6 text-center text-sm text-muted">
-        No reviews yet — be the first to share your experience.
+        No reviews yet. Be the first to share your experience.
       </div>
     );
   }

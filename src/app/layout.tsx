@@ -50,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Nav />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-border-c py-6 text-center text-xs text-muted">
-          Rate My University — student reviews are submitted anonymously and reflect individual opinions.
+          Rate My University: student reviews are submitted anonymously and reflect individual opinions.
         </footer>
       </body>
     </html>

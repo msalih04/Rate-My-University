@@ -80,7 +80,7 @@ export function ReviewForm({
       <div id="write-review" className="rounded-2xl border border-border-c bg-card p-6 text-center scroll-mt-24">
         <h3 className="font-serif text-xl text-ink">Write a Review</h3>
         <p className="mt-2 text-sm text-muted">
-          Sign in with a verified, two-factor-protected account to write a review — this keeps ratings honest.
+          Sign in with a verified, two-factor-protected account to write a review. This keeps ratings honest.
         </p>
         <div className="mt-4 flex items-center justify-center gap-3">
           <Link
@@ -171,7 +171,7 @@ export function ReviewForm({
       </div>
 
       {error ? <p className="text-sm text-red-500">{error}</p> : null}
-      {success ? <p className="text-sm text-teal-dark">Thanks — your review has been posted!</p> : null}
+      {success ? <p className="text-sm text-teal-dark">Thanks, your review has been posted!</p> : null}
 
       <button
         type="submit"

@@ -266,7 +266,7 @@ export function RecommendChat() {
       return;
     }
 
-    setMessages((m) => [...m, userMsg, { role: "assistant", text: "Great — finding your best-fit universities..." }]);
+    setMessages((m) => [...m, userMsg, { role: "assistant", text: "Great, finding your best-fit universities..." }]);
     setStepIndex(nextIndex);
     setLoading(true);
     setError(null);
@@ -359,7 +359,7 @@ export function RecommendChat() {
       <div className="space-y-6">
         <div className="space-y-4 rounded-2xl border border-border-c bg-card p-6">
           <label htmlFor="free-text" className="block text-sm font-medium text-ink">
-            Prefer to just chat instead? Type it in your own words — you can keep going back and forth.
+            Prefer to just chat instead? Type it in your own words, you can keep going back and forth.
           </label>
 
           {chatMessages.length > 0 ? (
@@ -418,7 +418,7 @@ export function RecommendChat() {
           ) : null}
         </div>
 
-        <p className="text-center text-xs uppercase tracking-wide text-muted">— or answer step by step below —</p>
+        <p className="text-center text-xs uppercase tracking-wide text-muted">or answer step by step below</p>
 
         <div className="space-y-4 rounded-2xl border border-border-c bg-card p-6">
           {messages.map((m, i) =>

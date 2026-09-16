@@ -16,7 +16,7 @@ function isValidHistory(body: unknown): body is ChatTurn[] {
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   if (!checkChatRate(ip)) {
-    return NextResponse.json({ error: "Too many messages — please slow down and try again shortly." }, { status: 429 });
+    return NextResponse.json({ error: "Too many messages. Please slow down and try again shortly." }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null);

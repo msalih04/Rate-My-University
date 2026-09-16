@@ -91,7 +91,7 @@ function heuristicParse(message: string): InterpretedPreferences {
       affordabilityImportance,
     },
     reply:
-      "Thanks! I picked up what I could from your message — note this quick keyword-based reading is a fallback because no GEMINI_API_KEY is configured, so it's less precise than the full AI version.",
+      "Thanks! I picked up what I could from your message. Note this quick keyword-based reading is a fallback because no GEMINI_API_KEY is configured, so it's less precise than the full AI version.",
   };
 }
 

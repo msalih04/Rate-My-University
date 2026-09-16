@@ -6,7 +6,7 @@ import { checkSubmissionRate, getClientIp } from "@/lib/rateLimit";
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   if (!checkSubmissionRate(`interpret:${ip}`)) {
-    return NextResponse.json({ error: "Too many requests — please slow down and try again shortly." }, { status: 429 });
+    return NextResponse.json({ error: "Too many requests. Please slow down and try again shortly." }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null);

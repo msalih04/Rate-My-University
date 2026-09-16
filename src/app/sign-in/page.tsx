@@ -13,7 +13,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       <p className="text-muted mb-8">Sign in to write reviews.</p>
       {confirmed ? (
         <p className="mb-4 rounded-lg bg-teal-light px-4 py-2 text-sm text-teal-dark">
-          Email verified — you can sign in now.
+          Email verified, you can sign in now.
         </p>
       ) : null}
       <div className="rounded-2xl border border-border-c bg-card p-6">

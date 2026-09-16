@@ -8,7 +8,7 @@ export default function SignUpPage() {
     <div className="mx-auto max-w-md px-4 sm:px-6 py-16">
       <h1 className="font-serif text-3xl text-ink mb-2">Create your account</h1>
       <p className="text-muted mb-8">
-        A verified account (with two-factor authentication) is required to write reviews — this keeps ratings honest.
+        A verified account (with two-factor authentication) is required to write reviews. This keeps ratings honest.
       </p>
       <div className="rounded-2xl border border-border-c bg-card p-6">
         {isCognitoConfigured() ? (

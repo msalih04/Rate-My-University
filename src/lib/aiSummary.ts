@@ -4,7 +4,7 @@ import { getGeminiClient, GEMINI_MODEL, withGeminiRetry } from "@/lib/gemini";
 
 function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
   const best = top[0];
-  if (!best) return "I couldn't find a strong match — try adjusting your preferences.";
+  if (!best) return "I couldn't find a strong match. Try adjusting your preferences.";
 
   const fieldPhrase =
     prefs.category === "NO_PREFERENCE"

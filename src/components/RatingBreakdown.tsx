@@ -17,7 +17,7 @@ export function RatingBreakdownCard({
         </span>
       </div>
       {breakdown.count === 0 ? (
-        <p className="py-8 text-center text-sm text-muted">No reviews yet — be the first to share your experience.</p>
+        <p className="py-8 text-center text-sm text-muted">No reviews yet. Be the first to share your experience.</p>
       ) : (
         <RatingRadar breakdown={breakdown} color={color} />
       )}
