@@ -18,7 +18,8 @@ export async function POST(request: Request) {
   let user;
   try {
     user = await upsertUserFromIdToken(idToken);
-  } catch {
+  } catch (err) {
+    console.error("[auth] Failed to verify sign-in / upsert user:", err);
     return NextResponse.json({ error: "Could not verify your sign-in. Please try again." }, { status: 401 });
   }
 
