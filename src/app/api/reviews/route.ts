@@ -1,0 +1,71 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+const RATING_KEYS = [
+  "overallRating",
+  "academicsRating",
+  "campusLifeRating",
+  "careerSupportRating",
+  "valueRating",
+] as const;
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const { universityId, programId, studentStatus, authorName, comment } = body as Record<string, unknown>;
+
+  if (typeof universityId !== "string" || !universityId) {
+    return NextResponse.json({ error: "universityId is required." }, { status: 400 });
+  }
+  if (typeof comment !== "string" || comment.trim().length < 10) {
+    return NextResponse.json({ error: "Review comment must be at least 10 characters." }, { status: 400 });
+  }
+  if (typeof studentStatus !== "string" || !studentStatus) {
+    return NextResponse.json({ error: "studentStatus is required." }, { status: 400 });
+  }
+
+  const ratings: Record<string, number> = {};
+  for (const key of RATING_KEYS) {
+    const value = (body as Record<string, unknown>)[key];
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 1 || n > 5) {
+      return NextResponse.json({ error: `${key} must be a number between 1 and 5.` }, { status: 400 });
+    }
+    ratings[key] = Math.round(n);
+  }
+
+  const university = await prisma.university.findUnique({ where: { id: universityId } });
+  if (!university) {
+    return NextResponse.json({ error: "University not found." }, { status: 404 });
+  }
+
+  let validProgramId: string | undefined;
+  if (typeof programId === "string" && programId) {
+    const program = await prisma.program.findFirst({ where: { id: programId, universityId } });
+    if (!program) {
+      return NextResponse.json({ error: "Program not found for this university." }, { status: 404 });
+    }
+    validProgramId = program.id;
+  }
+
+  const review = await prisma.review.create({
+    data: {
+      universityId,
+      programId: validProgramId,
+      targetType: validProgramId ? "PROGRAM" : "UNIVERSITY",
+      studentStatus,
+      authorName: typeof authorName === "string" && authorName.trim() ? authorName.trim().slice(0, 60) : "Anonymous",
+      comment: comment.trim().slice(0, 2000),
+      overallRating: ratings.overallRating,
+      academicsRating: ratings.academicsRating,
+      campusLifeRating: ratings.campusLifeRating,
+      careerSupportRating: ratings.careerSupportRating,
+      valueRating: ratings.valueRating,
+    },
+  });
+
+  return NextResponse.json({ review }, { status: 201 });
+}

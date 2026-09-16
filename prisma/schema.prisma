@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// A university (currently scoped to popular Ontario schools).
+model University {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  shortName          String
+  city               String
+  province           String   @default("Ontario")
+  setting            String // "Big City" | "Mid-Size City" | "Small City"
+  studentPopulation  Int
+  sizeCategory       String // "Large" | "Medium" | "Small"
+  avgTuitionCAD      Int
+  coopStrength       Int // baseline 1-5, used by the recommender before reviews accumulate
+  researchIntensity  Int // baseline 1-5
+  campusVibeBaseline Int // baseline 1-5 (school spirit / social life)
+  description        String
+  website            String
+  programs           Program[]
+  reviews            Review[]
+  createdAt          DateTime  @default(now())
+}
+
+// A specific program of study offered at a university.
+model Program {
+  id           String     @id @default(cuid())
+  slug         String
+  universityId String
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  name         String
+  category     String // e.g. COMPUTER_SCIENCE, ENGINEERING, BUSINESS ...
+  hasCoop      Boolean    @default(false)
+  description  String
+  reviews      Review[]
+  createdAt    DateTime   @default(now())
+
+  @@unique([universityId, slug])
+}
+
+// A student review, attached to a university and optionally a specific program.
+model Review {
+  id                  String     @id @default(cuid())
+  targetType          String // "UNIVERSITY" | "PROGRAM"
+  universityId        String
+  university          University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  programId           String?
+  program             Program?   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  authorName          String     @default("Anonymous")
+  studentStatus       String // e.g. "1st Year", "4th Year", "Alumni", "Grad Student"
+  overallRating       Int
+  academicsRating     Int
+  campusLifeRating    Int
+  careerSupportRating Int
+  valueRating         Int
+  comment             String
+  createdAt           DateTime   @default(now())
+
+  @@index([universityId])
+  @@index([programId])
+}
