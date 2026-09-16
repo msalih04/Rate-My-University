@@ -357,7 +357,7 @@ export function RecommendChat() {
       </aside>
 
       <div className="space-y-6">
-        <div className="space-y-4 rounded-2xl border border-dashed border-brand/40 bg-brand-light/40 p-4">
+        <div className="space-y-4 rounded-2xl border border-border-c bg-card p-6">
           <label htmlFor="free-text" className="block text-sm font-medium text-ink">
             Prefer to just chat instead? Type it in your own words — you can keep going back and forth.
           </label>
@@ -368,7 +368,7 @@ export function RecommendChat() {
                 m.role === "assistant" ? (
                   <div key={i} className="flex items-start gap-3">
                     <Logo tone="navy" rounded="rounded-full" className="h-8 w-8 shrink-0" />
-                    <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-card px-4 py-2.5 text-sm text-ink">{m.text}</div>
+                    <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-ink">{m.text}</div>
                   </div>
                 ) : (
                   <div key={i} className="flex justify-end">
@@ -379,7 +379,7 @@ export function RecommendChat() {
               {chatLoading ? (
                 <div className="flex items-start gap-3">
                   <Logo tone="navy" rounded="rounded-full" className="h-8 w-8 shrink-0" />
-                  <div className="max-w-[85%] animate-pulse rounded-2xl rounded-bl-sm bg-card px-4 py-2.5 text-sm text-muted">
+                  <div className="max-w-[85%] animate-pulse rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-muted">
                     Thinking...
                   </div>
                 </div>
