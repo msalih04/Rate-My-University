@@ -110,7 +110,8 @@ export async function interpretPreferencesFromText(message: string): Promise<Int
           systemInstruction: SYSTEM_PROMPT,
           responseMimeType: "application/json",
           responseJsonSchema: PREFERENCES_JSON_SCHEMA,
-          maxOutputTokens: 500,
+          maxOutputTokens: 800,
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     );
@@ -163,7 +164,8 @@ export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise
           systemInstruction: CHAT_SYSTEM_PROMPT,
           responseMimeType: "application/json",
           responseJsonSchema: PREFERENCES_JSON_SCHEMA,
-          maxOutputTokens: 500,
+          maxOutputTokens: 800,
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     );
