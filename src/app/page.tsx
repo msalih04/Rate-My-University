@@ -26,7 +26,7 @@ export default async function HomePage() {
         </h1>
         <p className="mt-6 text-lg text-muted max-w-2xl mx-auto">
           Real reviews from Ontario students — rated on academics, campus life, career support, and
-          value. Then let our AI recommender match you to the right school in under two minutes.
+          value. Then let Compass, our AI recommender, match you to the right school in under two minutes.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link

@@ -22,7 +22,7 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: "Rate My University",
-  description: "Ratings, reviews, and an AI recommender for popular Ontario universities and their programs.",
+  description: "Ratings, reviews, and Compass, an AI recommender, for popular Ontario universities and their programs.",
 };
 
 const THEME_INIT_SCRIPT = `
