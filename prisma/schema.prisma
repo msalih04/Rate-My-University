@@ -45,6 +45,17 @@ model Program {
   @@unique([universityId, slug])
 }
 
+// A verified account, backed by an AWS Cognito user (email + MFA verified
+// there — this table just mirrors the identity for local relations/lookup).
+model User {
+  id          String   @id @default(cuid())
+  cognitoSub  String   @unique // Cognito's stable per-user "sub" claim
+  email       String   @unique
+  displayName String? // optional public handle; reviews can still show "Anonymous"
+  createdAt   DateTime @default(now())
+  reviews     Review[]
+}
+
 // A student review, attached to a university and optionally a specific program.
 model Review {
   id                  String     @id @default(cuid())
@@ -53,6 +64,8 @@ model Review {
   university          University @relation(fields: [universityId], references: [id], onDelete: Cascade)
   programId           String?
   program             Program?   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  userId              String? // set once review submission requires a verified account
+  user                User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
   authorName          String     @default("Anonymous")
   studentStatus       String // e.g. "1st Year", "4th Year", "Alumni", "Grad Student"
   overallRating       Int
@@ -65,4 +78,5 @@ model Review {
 
   @@index([universityId])
   @@index([programId])
+  @@index([userId])
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { STUDENT_STATUSES } from "@/lib/categories";
 import { StarRatingInput } from "@/components/StarRating";
 
@@ -19,10 +20,13 @@ export function ReviewForm({
   universityId,
   programId,
   subtitle,
+  requireSignIn = false,
 }: {
   universityId: string;
   programId?: string;
   subtitle?: string;
+  /** True when accounts are configured on this deployment and the visitor isn't signed in. */
+  requireSignIn?: boolean;
 }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -69,6 +73,31 @@ export function ReviewForm({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (requireSignIn) {
+    return (
+      <div id="write-review" className="rounded-2xl border border-border-c bg-card p-6 text-center scroll-mt-24">
+        <h3 className="font-serif text-xl text-ink">Write a Review</h3>
+        <p className="mt-2 text-sm text-muted">
+          Sign in with a verified, two-factor-protected account to write a review — this keeps ratings honest.
+        </p>
+        <div className="mt-4 flex items-center justify-center gap-3">
+          <Link
+            href="/sign-in"
+            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/sign-up"
+            className="rounded-full border border-border-c px-5 py-2 text-sm font-semibold text-ink hover:bg-card-muted transition-colors"
+          >
+            Create account
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (

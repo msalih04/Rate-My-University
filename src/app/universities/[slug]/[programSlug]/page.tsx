@@ -8,11 +8,15 @@ import { ReviewList } from "@/components/ReviewList";
 import { Badge } from "@/components/Badge";
 import { StarRating } from "@/components/StarRating";
 import { PROGRAM_CATEGORY_LABELS, type ProgramCategory } from "@/lib/categories";
+import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 
 export default async function ProgramPage({ params }: PageProps<"/universities/[slug]/[programSlug]">) {
   const { slug, programSlug } = await params;
 
-  const university = await prisma.university.findUnique({ where: { slug } });
+  const [university, sessionUser] = await Promise.all([
+    prisma.university.findUnique({ where: { slug } }),
+    isCognitoConfigured() ? getSessionUser() : Promise.resolve(null),
+  ]);
   if (!university) notFound();
 
   const program = await prisma.program.findFirst({
@@ -120,6 +124,7 @@ export default async function ProgramPage({ params }: PageProps<"/universities/[
         universityId={university.id}
         programId={program.id}
         subtitle={`Reviewing ${program.name} at ${university.name}.`}
+        requireSignIn={isCognitoConfigured() && !sessionUser}
       />
     </div>
   );
