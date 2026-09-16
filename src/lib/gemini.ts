@@ -8,10 +8,11 @@ export function getGeminiClient(): GoogleGenAI | null {
   return client;
 }
 
-// gemini-2.5-flash was retired (404s as of the API's own error message,
-// which points to this replacement) — gemini-flash-latest tracks whatever
-// the current flash model is, so it won't go stale the same way again.
-export const GEMINI_MODEL = "gemini-flash-latest";
+// gemini-2.5-flash was retired (404 from the API). Pinned to the specific
+// version the API's own error message pointed to — gemini-flash-latest
+// (the auto-tracking alias) was hitting persistent 503 "high demand"
+// errors, possibly from concentrated traffic on the alias itself.
+export const GEMINI_MODEL = "gemini-3.6-flash";
 
 /**
  * The free tier occasionally returns 503 UNAVAILABLE ("high demand, try
