@@ -51,7 +51,8 @@ export async function generateRecommendationSummary(
         config: {
           systemInstruction:
             "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.",
-          maxOutputTokens: 220,
+          maxOutputTokens: 400,
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     );
