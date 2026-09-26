@@ -8,15 +8,16 @@ export function getGeminiClient(): GoogleGenAI | null {
   return client;
 }
 
-// gemini-2.5-flash was retired (404 from the API). Pinned to the specific
-// version the API's own error message pointed to — gemini-flash-latest
-// (the auto-tracking alias) was hitting persistent 503 "high demand"
-// errors, possibly from concentrated traffic on the alias itself.
-export const GEMINI_MODEL = "gemini-3.6-flash";
+// gemini-2.5-flash was retired (404 from the API). gemini-3.6-flash worked
+// but its free tier only allows 20 requests/day, exhausted almost
+// immediately during real testing. gemini-2.5-flash-lite's free tier is
+// far more generous (roughly 1,000 requests/day), much better suited to
+// an interactive chat feature.
+export const GEMINI_MODEL = "gemini-2.5-flash-lite";
 
 /**
  * The free tier occasionally returns 503 UNAVAILABLE ("high demand, try
- * again later") — a genuinely transient condition, not a bug. One short
+ * again later"), a genuinely transient condition, not a bug. One short
  * retry clears most of them instead of immediately falling back to the
  * heuristic parser.
  */

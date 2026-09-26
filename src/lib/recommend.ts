@@ -85,7 +85,7 @@ export function scoreUniversity(
     } else {
       score += 3;
       reasons.push(
-        `Doesn't have a dedicated ${PROGRAM_CATEGORY_LABELS[prefs.category as ProgramCategory]} program — you'd likely need to look elsewhere for that specific field.`,
+        `Doesn't have a dedicated ${PROGRAM_CATEGORY_LABELS[prefs.category as ProgramCategory]} program, so you'd likely need to look elsewhere for that specific field.`,
       );
     }
   }
@@ -95,7 +95,7 @@ export function scoreUniversity(
     score += 7;
   } else if (uni.setting === prefs.setting) {
     score += 12;
-    reasons.push(`Located in ${uni.city}, a ${uni.setting.toLowerCase()} — matching your preferred setting.`);
+    reasons.push(`Located in ${uni.city}, a ${uni.setting.toLowerCase()}, matching your preferred setting.`);
   } else {
     score += 3;
   }

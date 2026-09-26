@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 
   if (!checkTargetCooldown(ip, `${universityId}:${validProgramId ?? "university"}`)) {
     return NextResponse.json(
-      { error: "You've already reviewed this recently — thanks for your input!" },
+      { error: "You've already reviewed this recently. Thanks for your input!" },
       { status: 429 },
     );
   }

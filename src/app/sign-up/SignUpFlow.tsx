@@ -77,7 +77,7 @@ export function SignUpFlow() {
           />
         </div>
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
-        {resent ? <p className="text-sm text-teal-dark">Code resent — check your inbox.</p> : null}
+        {resent ? <p className="text-sm text-teal-dark">Code resent, check your inbox.</p> : null}
         <button
           type="submit"
           disabled={submitting}

@@ -51,7 +51,7 @@ export function UniversityListRow({
                 <span>★</span> {overallRating.toFixed(1)}
               </>
             ) : (
-              <span className="text-sm text-muted">—</span>
+              <span className="text-sm text-muted">-</span>
             )}
           </p>
           <p className="text-[11px] text-muted">
