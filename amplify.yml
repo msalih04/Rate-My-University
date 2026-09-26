@@ -6,7 +6,7 @@ frontend:
         - npm ci
     build:
       commands:
-        - npx prisma migrate deploy
+        - npx tsx scripts/migrate-libsql.ts
         - 'if [ "$RUN_SEED" = "true" ]; then npx tsx prisma/seed.ts; fi'
         - npm run build
   artifacts:
