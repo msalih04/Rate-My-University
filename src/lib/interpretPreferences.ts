@@ -1,3 +1,4 @@
+import { ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { getGeminiClient, GEMINI_MODEL, withGeminiRetry } from "@/lib/gemini";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES, type ProgramCategory } from "@/lib/categories";
@@ -111,7 +112,7 @@ export async function interpretPreferencesFromText(message: string): Promise<Int
           responseMimeType: "application/json",
           responseJsonSchema: PREFERENCES_JSON_SCHEMA,
           maxOutputTokens: 800,
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },
       }),
     );
@@ -165,7 +166,7 @@ export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise
           responseMimeType: "application/json",
           responseJsonSchema: PREFERENCES_JSON_SCHEMA,
           maxOutputTokens: 800,
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },
       }),
     );

@@ -1,3 +1,4 @@
+import { ThinkingLevel } from "@google/genai";
 import type { MatchResult, Preferences } from "@/lib/recommend";
 import { PROGRAM_CATEGORY_LABELS, type ProgramCategory } from "@/lib/categories";
 import { getGeminiClient, GEMINI_MODEL, withGeminiRetry } from "@/lib/gemini";
@@ -39,7 +40,7 @@ export async function generateRecommendationSummary(
       .map(
         (m, i) =>
           `${i + 1}. ${m.university.name} (${m.score}/100 match)${
-            m.matchedProgram ? ` — program: ${m.matchedProgram.name}` : ""
+            m.matchedProgram ? `, program: ${m.matchedProgram.name}` : ""
           }. Reasons: ${m.reasons.join(" ")}`,
       )
       .join("\n");
@@ -52,7 +53,7 @@ export async function generateRecommendationSummary(
           systemInstruction:
             "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.",
           maxOutputTokens: 400,
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },
       }),
     );
