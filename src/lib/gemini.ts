@@ -8,12 +8,13 @@ export function getGeminiClient(): GoogleGenAI | null {
   return client;
 }
 
-// gemini-2.5-flash was retired (404 from the API). gemini-3.6-flash worked
-// but its free tier only allows 20 requests/day, exhausted almost
-// immediately during real testing. gemini-2.5-flash-lite's free tier is
-// far more generous (roughly 1,000 requests/day), much better suited to
-// an interactive chat feature.
-export const GEMINI_MODEL = "gemini-2.5-flash-lite";
+// gemini-2.5-flash and gemini-2.5-flash-lite were both retired (404 from
+// the API, Google's error message points at gemini-3.5-flash-lite as the
+// replacement). gemini-3.6-flash also works but its free tier only allows
+// 20 requests/day, exhausted almost immediately during real testing.
+// gemini-3.5-flash-lite's free tier allows 500 requests/day, much better
+// suited to an interactive chat feature.
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 /**
  * The free tier occasionally returns 503 UNAVAILABLE ("high demand, try
