@@ -3,7 +3,7 @@
    ===================================================================== */
 const CONFIG = {
   herName: "Haiqa",
-  yourName: "Me",
+  yourName: "Mohamed",
   // The day you got together (YYYY-MM-DDTHH:MM). Used for the live counter.
   startDate: "2024-11-10T19:00",
 
