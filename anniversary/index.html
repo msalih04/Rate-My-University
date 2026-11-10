@@ -47,6 +47,16 @@
       <p class="gate-small">psst... a special delivery for</p>
       <h1 class="script" data-fill="herName">Pookie</h1>
       <p class="gate-small">from your favourite human 🐾</p>
+      <div id="lock-box" class="lock-box" hidden>
+        <p class="lock-title">🔒 No peeking! This opens at midnight on <strong id="unlock-pretty"></strong></p>
+        <div class="counter lock-counter">
+          <div><span id="l-days">0</span><small>days</small></div>
+          <div><span id="l-hours">0</span><small>hours</small></div>
+          <div><span id="l-mins">0</span><small>minutes</small></div>
+          <div><span id="l-secs">0</span><small>seconds</small></div>
+        </div>
+        <p class="gate-small" id="lock-nag">be patient, Pookie 😼</p>
+      </div>
       <button id="open-btn" class="btn btn-big">Open with love 💌</button>
     </div>
   </section>

@@ -48,6 +48,13 @@ h2.script { font-size: clamp(2.4rem, 6vw, 3.6rem); margin: 0 0 .2em; color: var(
 .bounce { animation: bounce 1.6s ease-in-out infinite; }
 @keyframes bounce { 50% { transform: translateY(-14px) rotate(-3deg); } }
 
+.lock-box { margin-top: 1.5rem; }
+.lock-title { margin: 0 0 .5rem; }
+.lock-counter { margin: 1rem 0; }
+#lock-nag { font-weight: 700; color: var(--pink-deep); }
+.btn.locked { background: #b9a3ad; }
+.btn.wiggle { animation: wiggle .5s; }
+
 /* hero */
 .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; padding: 2rem 1rem; position: relative; z-index: 1; }

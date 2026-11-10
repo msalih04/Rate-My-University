@@ -5,7 +5,11 @@ const CONFIG = {
   herName: "Pookie",
   yourName: "Momo",
   // The day you got together (YYYY-MM-DDTHH:MM). Used for the live counter.
-  startDate: "2024-11-10T19:00",
+  startDate: "2025-11-11T00:00",
+
+  // The site stays locked behind a countdown until this moment (her local time).
+  // Tip for testing: add ?preview to the URL to skip the lock.
+  unlockAt: "2026-11-11T00:00",
 
   // Optional: put an mp3 in anniversary/music/ and set e.g. "music/our-song.mp3".
   // If left empty, a little music-box tune plays instead.
@@ -134,8 +138,44 @@ function confetti(n = 80) {
   }
 }
 
-// ---------- gate ----------
-$("#open-btn").addEventListener("click", () => {
+// ---------- gate + midnight lock ----------
+const unlockAt = new Date(CONFIG.unlockAt);
+const preview = new URLSearchParams(location.search).has("preview");
+const isLocked = () => !preview && new Date() < unlockAt;
+const openBtn = $("#open-btn");
+const nags = ["be patient, Pookie 😼", "nuh uh. not yet 😾", "the cat is guarding this 🐈‍⬛", "no peeking!! 🙀", "almost... 😽", "you're so impatient (cute tho) 😹"];
+let nagIdx = 0;
+$("#unlock-pretty").textContent = unlockAt.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+function lockTick() {
+  if (!isLocked()) {
+    if (openBtn.classList.contains("locked")) {
+      openBtn.classList.remove("locked");
+      openBtn.textContent = "Open with love 💌";
+      $("#lock-box").hidden = true;
+      $(".gate-small").textContent = "it's time!! a special delivery for";
+      confetti(60);
+    }
+    return;
+  }
+  openBtn.classList.add("locked");
+  openBtn.textContent = "Locked until midnight 🔒";
+  $("#lock-box").hidden = false;
+  let s = Math.max(0, Math.ceil((unlockAt - new Date()) / 1000));
+  $("#l-days").textContent = Math.floor(s / 86400); s %= 86400;
+  $("#l-hours").textContent = String(Math.floor(s / 3600)).padStart(2, "0"); s %= 3600;
+  $("#l-mins").textContent = String(Math.floor(s / 60)).padStart(2, "0");
+  $("#l-secs").textContent = String(s % 60).padStart(2, "0");
+}
+lockTick();
+const lockTimer = setInterval(() => { lockTick(); if (!isLocked()) clearInterval(lockTimer); }, 1000);
+
+openBtn.addEventListener("click", () => {
+  if (isLocked()) {
+    $("#lock-nag").textContent = nags[++nagIdx % nags.length];
+    openBtn.classList.remove("wiggle"); void openBtn.offsetWidth; openBtn.classList.add("wiggle");
+    meow();
+    return;
+  }
   $("#gate").classList.add("gone");
   $("#site").hidden = false;
   confetti(60);

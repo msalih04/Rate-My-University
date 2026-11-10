@@ -15,6 +15,8 @@ Open `script.js` and edit the `CONFIG` block at the top:
 
 ## View it
 Double-click `index.html`, or run `npx serve anniversary` from the repo root.
+The site is locked behind a countdown until `unlockAt` (midnight Nov 11, 2026, her local time).
+Add `?preview` to the URL (e.g. `index.html?preview`) to skip the lock while you edit.
 
 ## Features
 Envelope intro gate · live relationship counter · floating hearts · timeline · polaroid gallery
