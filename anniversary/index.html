@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Anniversary, My Love 💖</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😻</text></svg>" />
+</head>
+<body>
+  <!-- Reusable cat drawing -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="cat" viewBox="0 0 200 180">
+        <path d="M40 70 L30 10 L85 45 Z" fill="var(--fur, #f4a261)" stroke="#5a3a2e" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M160 70 L170 10 L115 45 Z" fill="var(--fur, #f4a261)" stroke="#5a3a2e" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M45 55 L38 25 L70 45 Z" fill="#ffb4c6"/>
+        <path d="M155 55 L162 25 L130 45 Z" fill="#ffb4c6"/>
+        <ellipse cx="100" cy="100" rx="78" ry="68" fill="var(--fur, #f4a261)" stroke="#5a3a2e" stroke-width="4"/>
+        <g class="cat-eyes">
+          <ellipse cx="70" cy="92" rx="11" ry="14" fill="#2b2b2b"/>
+          <ellipse cx="130" cy="92" rx="11" ry="14" fill="#2b2b2b"/>
+          <circle cx="74" cy="86" r="4" fill="#fff"/>
+          <circle cx="134" cy="86" r="4" fill="#fff"/>
+        </g>
+        <ellipse cx="50" cy="118" rx="12" ry="7" fill="#ff8fab" opacity=".7"/>
+        <ellipse cx="150" cy="118" rx="12" ry="7" fill="#ff8fab" opacity=".7"/>
+        <path d="M93 110 L107 110 L100 118 Z" fill="#ff6b8b"/>
+        <path d="M100 118 Q92 130 84 124 M100 118 Q108 130 116 124" fill="none" stroke="#5a3a2e" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#5a3a2e" stroke-width="2.5" stroke-linecap="round">
+          <line x1="20" y1="105" x2="58" y2="110"/><line x1="18" y1="122" x2="58" y2="118"/>
+          <line x1="180" y1="105" x2="142" y2="110"/><line x1="182" y1="122" x2="142" y2="118"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="hearts-bg" aria-hidden="true"></div>
+
+  <!-- ============ INTRO GATE ============ -->
+  <section id="gate" class="gate">
+    <div class="gate-inner">
+      <svg class="cat-svg bounce" style="--fur:#f6bd60"><use href="#cat"/></svg>
+      <p class="gate-small">psst... a special delivery for</p>
+      <h1 class="script" data-fill="herName">You</h1>
+      <p class="gate-small">from your favourite human 🐾</p>
+      <button id="open-btn" class="btn btn-big">Open with love 💌</button>
+    </div>
+  </section>
+
+  <main id="site" hidden>
+    <button id="music-btn" class="music-btn" title="Play music" aria-label="Toggle music">🎵</button>
+
+    <!-- ============ HERO ============ -->
+    <header class="hero">
+      <p class="eyebrow">Happy Anniversary</p>
+      <h1 class="script hero-title"><span data-fill="herName"></span> <span class="heart-beat">❤</span> <span data-fill="yourName"></span></h1>
+      <p class="hero-sub">Together since <strong data-fill="startDatePretty"></strong> and I'd choose you again in every lifetime (all nine of them 🐈).</p>
+
+      <div class="counter" id="counter">
+        <div><span id="c-years">0</span><small>years</small></div>
+        <div><span id="c-days">0</span><small>days</small></div>
+        <div><span id="c-hours">0</span><small>hours</small></div>
+        <div><span id="c-mins">0</span><small>minutes</small></div>
+        <div><span id="c-secs">0</span><small>seconds</small></div>
+      </div>
+      <p class="tiny">...and counting. Every second with you is my favourite. 😽</p>
+      <a href="#story" class="scroll-hint">scroll down, cutie ↓</a>
+    </header>
+
+    <!-- ============ STORY TIMELINE ============ -->
+    <section id="story" class="section">
+      <h2 class="script">Our Story</h2>
+      <p class="section-sub">a short history of how I got so lucky</p>
+      <ol class="timeline" id="timeline"></ol>
+    </section>
+
+    <!-- ============ MEME CAT INTERLUDE ============ -->
+    <section class="section meme-strip">
+      <div class="meme" data-meme="0"></div>
+    </section>
+
+    <!-- ============ GALLERY ============ -->
+    <section id="gallery" class="section">
+      <h2 class="script">Our Memories</h2>
+      <p class="section-sub">tap a photo to look closer</p>
+      <div class="gallery" id="gallery-grid"></div>
+    </section>
+
+    <!-- ============ REASONS ============ -->
+    <section id="reasons" class="section reasons">
+      <h2 class="script">Reasons I Love You</h2>
+      <p class="section-sub">this cat knows all my secrets. pet him to find out 👇</p>
+      <div class="reason-cat-wrap">
+        <div class="speech" id="speech">Meow! Pet me 🐾</div>
+        <button class="reason-cat" id="reason-cat" aria-label="Pet the cat for a reason">
+          <svg class="cat-svg" style="--fur:#b8b8d1"><use href="#cat"/></svg>
+        </button>
+        <p class="tiny" id="reason-count"></p>
+      </div>
+      <div class="flip-grid" id="flip-grid"></div>
+    </section>
+
+    <!-- ============ MEME WALL ============ -->
+    <section id="memes" class="section">
+      <h2 class="script">Us, As Cats</h2>
+      <p class="section-sub">a scientifically accurate documentary</p>
+      <div class="meme-wall" id="meme-wall"></div>
+      <button class="btn" id="more-cats">More cats pls 🐱</button>
+    </section>
+
+    <!-- ============ LETTER ============ -->
+    <section id="letter" class="section">
+      <h2 class="script">A Letter For You</h2>
+      <p class="section-sub">click the envelope</p>
+      <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open letter">
+        <div class="env-back"></div>
+        <div class="paper"><div class="paper-inner" id="letter-text"></div></div>
+        <div class="env-front"></div>
+        <div class="env-flap"></div>
+        <div class="seal">💗</div>
+      </div>
+    </section>
+
+    <!-- ============ QUESTION ============ -->
+    <section id="question" class="section question">
+      <svg class="cat-svg" style="--fur:#3d3d3d"><use href="#cat"/></svg>
+      <h2 class="script" data-fill="question"></h2>
+      <div class="q-buttons" id="q-buttons">
+        <button class="btn btn-big" id="yes-btn">Yes!! 💖</button>
+        <button class="btn btn-ghost" id="no-btn">No</button>
+      </div>
+      <div id="yes-msg" class="yes-msg" hidden>
+        <div class="meme" data-meme="yes"></div>
+        <p class="script big">I knew it. I love you so much! 😻</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      made with 💕, too many cat memes, and all my heart — <span data-fill="yourName"></span>
+    </footer>
+  </main>
+
+  <!-- peeking cat -->
+  <div class="peek-cat" id="peek-cat" aria-hidden="true">
+    <svg class="cat-svg" style="--fur:#f4a261"><use href="#cat"/></svg>
+  </div>
+
+  <!-- lightbox -->
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lb-close" aria-label="Close">✕</button>
+    <figure><div id="lb-content"></div><figcaption id="lb-caption"></figcaption></figure>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
