@@ -2,7 +2,7 @@
    ✏️  EDIT THIS PART — everything personal lives in CONFIG below.
    ===================================================================== */
 const CONFIG = {
-  herName: "My Love",
+  herName: "Haiqa",
   yourName: "Me",
   // The day you got together (YYYY-MM-DDTHH:MM). Used for the live counter.
   startDate: "2024-11-10T19:00",
