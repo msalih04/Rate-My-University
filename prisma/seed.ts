@@ -1818,6 +1818,11 @@ const reviews: ReviewSeed[] = [
 ];
 
 async function main() {
+  if (process.env.DATABASE_URL?.startsWith("libsql:") && (await prisma.university.count()) > 0) {
+    console.log("Hosted database already has data, skipping the seed so real reviews aren't deleted.");
+    return;
+  }
+
   console.log("Seeding database...");
 
   await prisma.review.deleteMany();

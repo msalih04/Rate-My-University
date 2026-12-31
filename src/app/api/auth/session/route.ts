@@ -10,6 +10,11 @@ import {
 } from "@/lib/session";
 
 export async function POST(request: Request) {
+  // Other sites can't send JSON here without a CORS preflight, so they can't sign a visitor into another account.
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    return NextResponse.json({ error: "Expected JSON." }, { status: 415 });
+  }
+
   const body = await request.json().catch(() => null);
   const idToken = (body as Record<string, unknown> | null)?.idToken;
   const accessToken = (body as Record<string, unknown> | null)?.accessToken;

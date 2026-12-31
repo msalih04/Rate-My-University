@@ -31,6 +31,13 @@ jobs:
       - name: Apply database migrations
         run: npx prisma migrate deploy
 
+      - name: Check the production migration script
+        env:
+          DATABASE_URL: "file:./ci-libsql.db"
+        run: |
+          npx tsx scripts/migrate-libsql.ts
+          npx tsx scripts/migrate-libsql.ts
+
       - name: Seed database
         run: npx prisma db seed
 

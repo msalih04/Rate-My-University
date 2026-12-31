@@ -40,13 +40,14 @@ async function main() {
       .filter(Boolean);
 
     console.log(`Applying migration: ${dir} (${statements.length} statements)`);
-    for (const statement of statements) {
-      await client.execute(statement);
-    }
-    await client.execute({
-      sql: "INSERT INTO _libsql_migrations (name, applied_at) VALUES (?, ?)",
-      args: [dir, new Date().toISOString()],
-    });
+    // One transaction, so an interrupted build can't leave a migration half applied.
+    await client.migrate([
+      ...statements,
+      {
+        sql: "INSERT INTO _libsql_migrations (name, applied_at) VALUES (?, ?)",
+        args: [dir, new Date().toISOString()],
+      },
+    ]);
   }
 
   console.log("Migrations up to date.");

@@ -8,7 +8,7 @@
 //   ALLOWED_EMAIL_DOMAINS=uwaterloo.ca,mail.utoronto.ca,mcmaster.ca,uoguelph.ca,torontomu.ca,queensu.ca,mylaurier.ca
 //
 // If ALLOWED_EMAIL_DOMAINS is unset or empty, every domain is allowed
-// (no restriction) — safe default so this can be deployed and enabled
+// (no restriction), a safe default so this can be deployed and enabled
 // later without breaking existing sign-ups.
 //
 // Deployment: create this as a Node.js Lambda function in the AWS Console
@@ -26,7 +26,7 @@ exports.handler = async (event) => {
   }
 
   const email = (event.request.userAttributes.email ?? "").toLowerCase();
-  const domain = email.split("@")[1];
+  const domain = email.split("@").pop();
 
   const allowed = domain && allowlist.some((d) => domain === d || domain.endsWith(`.${d}`));
   if (!allowed) {
