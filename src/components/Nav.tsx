@@ -12,17 +12,17 @@ export function Nav() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border-c bg-[var(--background)]/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
+        <Link href="/" aria-label="Rate My University home" className="flex shrink-0 items-center gap-2.5">
           <Logo />
-          <span className="font-serif text-lg text-ink">
+          <span className="hidden font-serif text-lg text-ink sm:inline">
             Rate My <em className="text-brand italic">University</em>
           </span>
         </Link>
-        <nav className="flex items-center gap-2 text-sm font-medium">
+        <nav className="flex items-center gap-1 whitespace-nowrap text-xs font-medium sm:gap-2 sm:text-sm">
           <Link
             href="/universities"
-            className={`rounded-full px-4 py-2 transition-colors ${
+            className={`rounded-full px-2 py-2 transition-colors sm:px-4 ${
               universitiesActive ? "bg-teal-light text-teal-dark" : "text-ink hover:bg-navy/5"
             }`}
           >
@@ -30,7 +30,7 @@ export function Nav() {
           </Link>
           <Link
             href="/recommend"
-            className="rounded-full bg-ink px-4 py-2 text-[var(--background)] transition-opacity hover:opacity-90"
+            className="rounded-full bg-ink px-2.5 py-2 text-[var(--background)] transition-opacity hover:opacity-90 sm:px-4"
           >
             Compass
           </Link>

@@ -4,7 +4,9 @@ let client: GoogleGenAI | null = null;
 
 export function getGeminiClient(): GoogleGenAI | null {
   if (!process.env.GEMINI_API_KEY) return null;
-  if (!client) client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  if (!client) {
+    client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { timeout: 15_000 } });
+  }
   return client;
 }
 

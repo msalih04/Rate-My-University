@@ -79,15 +79,10 @@ export async function upsertUserFromIdToken(idToken: string) {
 }
 
 async function findUserByAccessToken(token: string) {
-  const verifier = getAccessVerifier();
-  if (!verifier) return null;
-
-  try {
-    const payload = await verifier.verify(token);
-    return await prisma.user.findUnique({ where: { cognitoSub: payload.sub } });
-  } catch {
-    return null;
-  }
+  const payload = await getAccessVerifier()
+    ?.verify(token)
+    .catch(() => null);
+  return payload ? prisma.user.findUnique({ where: { cognitoSub: payload.sub } }) : null;
 }
 
 /** Reads the session cookie, verifies it, and returns the matching local user (or null). */
@@ -108,13 +103,9 @@ export async function getOrRefreshSessionUser() {
   const refreshToken = store.get(REFRESH_COOKIE)?.value;
   if (!refreshToken || !isCognitoConfigured()) return { user: null, refreshed: false };
 
+  let accessToken: string | undefined;
   try {
-    const accessToken = await refreshAccessToken(refreshToken);
-    const refreshedUser = accessToken ? await findUserByAccessToken(accessToken) : null;
-    if (!accessToken || !refreshedUser) return { user: null, refreshed: false };
-
-    store.set(SESSION_COOKIE, accessToken, sessionCookieOptions(ACCESS_TOKEN_MAX_AGE));
-    return { user: refreshedUser, refreshed: true };
+    accessToken = await refreshAccessToken(refreshToken);
   } catch (err) {
     // Only a rejected token ends the session. A network blip shouldn't sign anyone out.
     if (err instanceof NotAuthorizedException) {
@@ -123,8 +114,13 @@ export async function getOrRefreshSessionUser() {
     } else {
       console.error("[auth] Failed to refresh session:", err);
     }
-    return { user: null, refreshed: false };
   }
+
+  const refreshedUser = accessToken ? await findUserByAccessToken(accessToken) : null;
+  if (!accessToken || !refreshedUser) return { user: null, refreshed: false };
+
+  store.set(SESSION_COOKIE, accessToken, sessionCookieOptions(ACCESS_TOKEN_MAX_AGE));
+  return { user: refreshedUser, refreshed: true };
 }
 
 /** Exchanges a refresh token for a new access token (server-side, no SRP needed for this flow). */

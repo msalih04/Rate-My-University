@@ -84,11 +84,15 @@ const STEPS: Step[] = [
   },
 ];
 
+// Odd and below the API's limit, so a trimmed history still starts with the student.
+const MAX_CHAT_MESSAGES = 99;
+
 type ChatMessage = { role: "assistant" | "user"; text: string };
 
 type Match = {
   score: number;
   reasons: string[];
+  caveat: string | null;
   matchedProgram: { id: string; slug: string; name: string } | null;
   university: {
     slug: string;
@@ -109,12 +113,31 @@ type MatchResponse = {
 
 function describePreferences(prefs: Partial<Preferences>): string {
   return STEPS.map((s) => {
-    const val = prefs[s.id];
-    return s.options.find((o) => o.value === val)?.label;
+    const label = s.options.find((o) => o.value === prefs[s.id])?.label;
+    return label && `${s.sidebarLabel}: ${label}`;
   })
     .filter(Boolean)
     .join(" · ")
     .toLowerCase();
+}
+
+const NOTHING_FROM_CHAT: Preferences = {
+  category: "NO_PREFERENCE",
+  setting: "NO_PREFERENCE",
+  size: "NO_PREFERENCE",
+  coopImportance: "3",
+  researchImportance: "3",
+  socialLifeImportance: "3",
+  affordabilityImportance: "3",
+};
+
+/** Applies only what this chat reply changed, so the chat can't undo answers given in the quiz. */
+function mergeChatPreferences(prefs: Partial<Preferences>, previous: Preferences, latest: Preferences): Preferences {
+  const merged = { ...latest };
+  for (const { id } of STEPS) {
+    if (latest[id] === previous[id]) merged[id] = prefs[id] ?? latest[id];
+  }
+  return merged;
 }
 
 function StepStatusIcon({ state }: { state: "done" | "current" | "pending" }) {
@@ -152,6 +175,12 @@ function MatchCard({ match, rank }: { match: Match; rank: number }) {
             <p className="mt-1 text-sm font-medium text-teal-dark">Best fit: {match.matchedProgram.name}</p>
           ) : null}
           <ul className="mt-3 space-y-1.5 text-sm text-ink/70">
+            {match.caveat ? (
+              <li className="flex items-start gap-2">
+                <span className="mt-0.5 font-bold text-brand">!</span>
+                <span>{match.caveat}</span>
+              </li>
+            ) : null}
             {match.reasons.slice(0, isTop ? 4 : 3).map((r, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <span className="mt-0.5 text-teal">✓</span>
@@ -175,6 +204,7 @@ export function RecommendChat() {
   const [freeText, setFreeText] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatPrefs, setChatPrefs] = useState<Preferences>(NOTHING_FROM_CHAT);
 
   const currentStep = stepIndex < STEPS.length ? STEPS[stepIndex] : null;
   const hasFullPrefs =
@@ -201,14 +231,14 @@ export function RecommendChat() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages.map((m) => ({ role: m.role, text: m.text })) }),
+        body: JSON.stringify({ messages: nextMessages.slice(-MAX_CHAT_MESSAGES) }),
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => null);
         throw new Error(errBody?.error ?? "Failed to send your message.");
       }
       const data: { reply: string; understood: Record<string, string | number> } = await res.json();
-      setPrefs({
+      const latest: Preferences = {
         category: String(data.understood.category),
         setting: String(data.understood.setting),
         size: String(data.understood.size),
@@ -216,16 +246,20 @@ export function RecommendChat() {
         researchImportance: String(data.understood.researchImportance),
         socialLifeImportance: String(data.understood.socialLifeImportance),
         affordabilityImportance: String(data.understood.affordabilityImportance),
-      });
+      };
+      setPrefs((current) => mergeChatPreferences(current, chatPrefs, latest));
+      setChatPrefs(latest);
       setChatMessages((m) => [...m, { role: "assistant", text: data.reply }]);
     } catch (err) {
+      setChatMessages(chatMessages);
+      setFreeText(text);
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setChatLoading(false);
     }
   }
 
-  async function handleShowMatches() {
+  async function fetchMatches(answers: Partial<Preferences>) {
     setLoading(true);
     setError(null);
     try {
@@ -233,18 +267,19 @@ export function RecommendChat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          category: prefs.category,
-          setting: prefs.setting,
-          size: prefs.size,
-          coopImportance: Number(prefs.coopImportance),
-          researchImportance: Number(prefs.researchImportance),
-          socialLifeImportance: Number(prefs.socialLifeImportance),
-          affordabilityImportance: Number(prefs.affordabilityImportance),
+          category: answers.category,
+          setting: answers.setting,
+          size: answers.size,
+          coopImportance: Number(answers.coopImportance),
+          researchImportance: Number(answers.researchImportance),
+          socialLifeImportance: Number(answers.socialLifeImportance),
+          affordabilityImportance: Number(answers.affordabilityImportance),
         }),
       });
       if (!res.ok) throw new Error("Failed to get recommendations.");
       const data: MatchResponse = await res.json();
       setResult(data);
+      window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -268,31 +303,7 @@ export function RecommendChat() {
 
     setMessages((m) => [...m, userMsg, { role: "assistant", text: "Great, finding your best-fit universities..." }]);
     setStepIndex(nextIndex);
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await fetch("/api/recommend", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          category: nextPrefs.category,
-          setting: nextPrefs.setting,
-          size: nextPrefs.size,
-          coopImportance: Number(nextPrefs.coopImportance),
-          researchImportance: Number(nextPrefs.researchImportance),
-          socialLifeImportance: Number(nextPrefs.socialLifeImportance),
-          affordabilityImportance: Number(nextPrefs.affordabilityImportance),
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to get recommendations.");
-      const data: MatchResponse = await res.json();
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
+    await fetchMatches(nextPrefs);
   }
 
   function handleRestart() {
@@ -303,6 +314,7 @@ export function RecommendChat() {
     setError(null);
     setFreeText("");
     setChatMessages([]);
+    setChatPrefs(NOTHING_FROM_CHAT);
   }
 
   if (result) {
@@ -368,11 +380,11 @@ export function RecommendChat() {
                 m.role === "assistant" ? (
                   <div key={i} className="flex items-start gap-3">
                     <Logo tone="navy" rounded="rounded-full" className="h-8 w-8 shrink-0" />
-                    <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-ink">{m.text}</div>
+                    <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-ink">{m.text}</div>
                   </div>
                 ) : (
                   <div key={i} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
+                    <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-3xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
                   </div>
                 ),
               )}
@@ -394,6 +406,7 @@ export function RecommendChat() {
               onChange={(e) => setFreeText(e.target.value)}
               placeholder="e.g. I want to study computer science somewhere affordable in a big city, with strong co-op..."
               disabled={chatLoading}
+              maxLength={2000}
               className="flex-1 rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none disabled:opacity-60"
             />
             <button
@@ -408,8 +421,8 @@ export function RecommendChat() {
           {chatMessages.length > 0 ? (
             <div className="flex justify-end">
               <button
-                onClick={handleShowMatches}
-                disabled={loading || !hasFullPrefs}
+                onClick={() => fetchMatches(prefs)}
+                disabled={loading || chatLoading || !hasFullPrefs}
                 className="rounded-full border-2 border-brand px-5 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white disabled:opacity-40"
               >
                 Show my matches
@@ -425,11 +438,11 @@ export function RecommendChat() {
             m.role === "assistant" ? (
               <div key={i} className="flex items-start gap-3">
                 <Logo tone="navy" rounded="rounded-full" className="h-8 w-8 shrink-0" />
-                <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-ink">{m.text}</div>
+                <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-2xl rounded-bl-sm bg-card-muted px-4 py-2.5 text-sm text-ink">{m.text}</div>
               </div>
             ) : (
               <div key={i} className="flex justify-end">
-                <div className="max-w-[85%] rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
+                <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-3xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
               </div>
             ),
           )}
@@ -461,6 +474,23 @@ export function RecommendChat() {
         ) : null}
 
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
+
+        {error && !currentStep && !loading ? (
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => fetchMatches(prefs)}
+              className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              Try again
+            </button>
+            <button
+              onClick={handleRestart}
+              className="rounded-full border border-border-c bg-card px-5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-card-muted"
+            >
+              Start over
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

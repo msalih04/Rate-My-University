@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { interpretPreferencesFromChat, type ChatTurn } from "@/lib/interpretPreferences";
 import { checkChatRate, getClientIp } from "@/lib/rateLimit";
 
-const MAX_MESSAGES = 40;
+const MAX_MESSAGES = 100;
 
 function isValidHistory(body: unknown): body is ChatTurn[] {
   if (!Array.isArray(body) || body.length === 0 || body.length > MAX_MESSAGES) return false;

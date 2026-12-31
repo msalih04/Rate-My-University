@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
-function readInitialTheme() {
-  if (typeof document === "undefined") return false;
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+function isDarkNow() {
   return document.documentElement.getAttribute("data-theme") === "dark";
 }
 
 export function ThemeToggle() {
-  const [isDark, setIsDark] = useState(readInitialTheme);
+  const isDark = useSyncExternalStore(subscribe, isDarkNow, () => false);
 
   function toggle() {
     const next = !isDark;
-    setIsDark(next);
     document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
     try {
       localStorage.setItem("rmu-theme", next ? "dark" : "light");
@@ -26,13 +30,11 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label="Toggle dark mode"
       aria-pressed={isDark}
-      suppressHydrationWarning
-      className="relative inline-flex h-7 shrink-0 items-center rounded-full bg-navy/10 border border-border-c px-1 transition-colors"
+      className="relative inline-flex h-7 shrink-0 max-[359px]:hidden items-center rounded-full bg-ink/10 border border-border-c px-1 transition-colors"
       style={{ width: "3.25rem" }}
     >
       <span
-        suppressHydrationWarning
-        className={`flex h-5 w-5 items-center justify-center rounded-full bg-navy text-[10px] text-[var(--background)] shadow-sm transition-transform ${
+        className={`flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-[var(--background)] shadow-sm transition-transform ${
           isDark ? "translate-x-6" : "translate-x-0"
         }`}
       >

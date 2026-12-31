@@ -11,7 +11,7 @@ export default function RecommendPage() {
         </span>
         <h1 className="mt-4 font-serif text-4xl text-ink">Let&apos;s find your match.</h1>
         <p className="mt-2 text-muted">
-          Seven quick questions, or just chat with Compass. Either way, a ranked shortlist built from real student ratings.
+          Seven quick questions, or just chat with Compass. Either way, a ranked shortlist built from student ratings.
         </p>
       </div>
       <RecommendChat />

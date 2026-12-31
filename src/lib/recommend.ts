@@ -41,6 +41,7 @@ export type MatchResult = {
   score: number;
   matchedProgram: ProgramForMatch | null;
   reasons: string[];
+  caveat: string | null;
 };
 
 const SIZE_ORDER: Record<string, number> = { Small: 0, Medium: 1, Large: 2 };
@@ -49,7 +50,7 @@ function sizeDistance(a: string, b: string) {
   return Math.abs((SIZE_ORDER[a] ?? 1) - (SIZE_ORDER[b] ?? 1));
 }
 
-function importanceMultiplier(importance: number, minMult = 0.4, maxMult = 1) {
+function importanceMultiplier(importance: number, minMult = 0.1, maxMult = 1) {
   const clamped = Math.min(5, Math.max(1, importance));
   return minMult + ((maxMult - minMult) * (clamped - 1)) / 4;
 }
@@ -60,6 +61,7 @@ export function scoreUniversity(
   tuitionRange: { min: number; max: number },
 ): MatchResult {
   const reasons: string[] = [];
+  let caveat: string | null = null;
   let score = 0;
 
   // Program fit (0-25)
@@ -84,9 +86,7 @@ export function scoreUniversity(
       }
     } else {
       score += 3;
-      reasons.push(
-        `Doesn't have a dedicated ${PROGRAM_CATEGORY_LABELS[prefs.category as ProgramCategory]} program, so you'd likely need to look elsewhere for that specific field.`,
-      );
+      caveat = `Doesn't have a dedicated ${PROGRAM_CATEGORY_LABELS[prefs.category]} program.`;
     }
   }
 
@@ -140,7 +140,7 @@ export function scoreUniversity(
   // Affordability alignment (0-15)
   const { min, max } = tuitionRange;
   const affordability = max > min ? (max - uni.avgTuitionCAD) / (max - min) : 0.5;
-  const affordabilityMult = importanceMultiplier(prefs.affordabilityImportance, 0.5, 1);
+  const affordabilityMult = importanceMultiplier(prefs.affordabilityImportance);
   score += 15 * affordabilityMult * affordability;
   if (prefs.affordabilityImportance >= 4 && affordability >= 0.6) {
     reasons.push(`Relatively affordable tuition (~$${uni.avgTuitionCAD.toLocaleString()} CAD/yr) for domestic students.`);
@@ -150,11 +150,15 @@ export function scoreUniversity(
     reasons.push(`Overall student rating: ${uni.overallRating.toFixed(1)}/5.`);
   }
 
+  // Not offering the student's field outweighs everything else, so it can't be made up on other factors.
+  if (caveat) score *= 0.6;
+
   return {
     university: uni,
     score: Math.round(Math.min(100, Math.max(0, score)) * 10) / 10,
     matchedProgram,
     reasons: reasons.slice(0, 5),
+    caveat,
   };
 }
 

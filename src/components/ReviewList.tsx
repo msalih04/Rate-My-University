@@ -26,7 +26,7 @@ export function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
         <li
           key={r.id}
           id={`review-${r.id}`}
-          className="scroll-mt-24 rounded-2xl border border-border-c bg-card p-5 target:border-brand target:ring-2 target:ring-brand/30"
+          className="scroll-mt-24 rounded-2xl border border-border-c bg-card p-5 [overflow-wrap:anywhere] target:border-brand target:ring-2 target:ring-brand/30"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
@@ -36,9 +36,14 @@ export function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
             </div>
             <StarRating value={r.overallRating} size="text-sm" />
           </div>
-          <p className="mt-3 text-sm text-ink/80">{r.comment}</p>
+          <p className="mt-3 whitespace-pre-line text-sm text-ink/80">{r.comment}</p>
           <p className="mt-2 text-xs text-muted">
-            {r.createdAt.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" })}
+            {r.createdAt.toLocaleDateString("en-CA", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              timeZone: "America/Toronto",
+            })}
           </p>
         </li>
       ))}

@@ -52,6 +52,7 @@ export function SignUpFlow() {
 
   async function handleResend() {
     setError(null);
+    setResent(false);
     try {
       await resendConfirmationCode(email.trim());
       setResent(true);
@@ -67,8 +68,12 @@ export function SignUpFlow() {
           We sent a verification code to <span className="font-medium text-ink">{email}</span>. Enter it below.
         </p>
         <div>
-          <label className="block text-sm text-ink/70 mb-1.5">Verification code</label>
+          <label htmlFor="signup-code" className="block text-sm text-ink/70 mb-1.5">
+            Verification code
+          </label>
           <input
+            id="signup-code"
+            autoComplete="one-time-code"
             required
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -95,8 +100,12 @@ export function SignUpFlow() {
   return (
     <form onSubmit={handleDetailsSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm text-ink/70 mb-1.5">Email</label>
+        <label htmlFor="signup-email" className="block text-sm text-ink/70 mb-1.5">
+          Email
+        </label>
         <input
+          id="signup-email"
+          autoComplete="email"
           required
           type="email"
           value={email}
@@ -106,8 +115,12 @@ export function SignUpFlow() {
         />
       </div>
       <div>
-        <label className="block text-sm text-ink/70 mb-1.5">Password</label>
+        <label htmlFor="signup-password" className="block text-sm text-ink/70 mb-1.5">
+          Password
+        </label>
         <input
+          id="signup-password"
+          autoComplete="new-password"
           required
           type="password"
           minLength={8}
@@ -118,8 +131,12 @@ export function SignUpFlow() {
         />
       </div>
       <div>
-        <label className="block text-sm text-ink/70 mb-1.5">Confirm password</label>
+        <label htmlFor="signup-confirm" className="block text-sm text-ink/70 mb-1.5">
+          Confirm password
+        </label>
         <input
+          id="signup-confirm"
+          autoComplete="new-password"
           required
           type="password"
           value={confirmPassword}

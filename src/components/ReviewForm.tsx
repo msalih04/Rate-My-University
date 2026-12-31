@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { STUDENT_STATUSES } from "@/lib/categories";
 import { StarRatingInput } from "@/components/StarRating";
@@ -29,6 +29,7 @@ export function ReviewForm({
   requireSignIn?: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [postedId, setPostedId] = useState<string | null>(null);
@@ -102,7 +103,7 @@ export function ReviewForm({
         </p>
         <div className="mt-4 flex items-center justify-center gap-3">
           <Link
-            href="/sign-in"
+            href={`/sign-in?next=${encodeURIComponent(pathname)}`}
             className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
             Sign in
@@ -131,10 +132,12 @@ export function ReviewForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-ink/70 mb-1.5">
+          <label htmlFor="review-name" className="block text-sm text-ink/70 mb-1.5">
             Display name <span className="text-muted">(optional)</span>
           </label>
           <input
+            id="review-name"
+            maxLength={60}
             value={authorName}
             onChange={(e) => setAuthorName(e.target.value)}
             placeholder="Anonymous"
@@ -148,6 +151,7 @@ export function ReviewForm({
               <button
                 key={s}
                 type="button"
+                aria-pressed={studentStatus === s}
                 onClick={() => setStudentStatus(s)}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   studentStatus === s
@@ -176,10 +180,14 @@ export function ReviewForm({
       </div>
 
       <div>
-        <label className="block text-sm text-ink/70 mb-1.5">Your review</label>
+        <label htmlFor="review-comment" className="block text-sm text-ink/70 mb-1.5">
+          Your review
+        </label>
         <textarea
+          id="review-comment"
           required
           minLength={10}
+          maxLength={2000}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           rows={4}

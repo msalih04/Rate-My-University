@@ -66,8 +66,8 @@ See [`cognito/README.md`](./cognito/README.md) for setting up the user pool.
 - Environment variables are written to `.env.production` before the build, because Amplify doesn't
   pass them to the running server otherwise.
 
-Setting `RUN_SEED=true` seeds the database during a build. It **deletes all existing reviews**, so
-only use it for the first deploy.
+Setting `RUN_SEED=true` fills an empty hosted database during a build. It does nothing once the
+database has data.
 
 ## Project structure
 

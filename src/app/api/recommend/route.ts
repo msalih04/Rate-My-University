@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRecommendationResult } from "@/lib/getRankedMatches";
+import { checkChatRate, getClientIp } from "@/lib/rateLimit";
 import type { Preferences } from "@/lib/recommend";
 import { PROGRAM_CATEGORIES, SETTINGS, SIZE_CATEGORIES } from "@/lib/categories";
 
@@ -27,6 +28,10 @@ function isValidPreferences(body: unknown): body is Preferences {
 }
 
 export async function POST(request: Request) {
+  if (!checkChatRate(`recommend:${getClientIp(request)}`)) {
+    return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
+  }
+
   const body = await request.json().catch(() => null);
   if (!isValidPreferences(body)) {
     return NextResponse.json({ error: "Invalid preferences payload." }, { status: 400 });

@@ -3,11 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { CognitoUser, CognitoUserSession } from "amazon-cognito-identity-js";
-import { signIn, beginMfaSetup, confirmMfaSetup, submitMfaCode, totpAuthUri } from "@/lib/cognitoClient";
+import {
+  signIn,
+  beginMfaSetup,
+  confirmMfaSetup,
+  confirmSignUp,
+  resendConfirmationCode,
+  submitMfaCode,
+  totpAuthUri,
+} from "@/lib/cognitoClient";
 
-type Step = "credentials" | "mfa-setup" | "mfa-code";
+type Step = "credentials" | "confirm-email" | "mfa-setup" | "mfa-code";
 
-async function establishServerSession(session: CognitoUserSession) {
+async function establishServerSession(session: CognitoUserSession, next: string) {
   const res = await fetch("/api/auth/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -20,10 +28,10 @@ async function establishServerSession(session: CognitoUserSession) {
   if (!res.ok) throw new Error("Signed in, but couldn't start your session. Please try again.");
   // Intentional hard navigation (not router.push): AccountMenu only reads the
   // session cookie on mount, and server components need a fresh request too.
-  window.location.href = "/";
+  window.location.href = next;
 }
 
-export function SignInFlow() {
+export function SignInFlow({ next }: { next: string }) {
   const [step, setStep] = useState<Step>("credentials");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,14 +55,23 @@ export function SignInFlow() {
     };
   }, [step, secret, email]);
 
-  async function handleCredentialsSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function startOver() {
+    setStep("credentials");
+    setPassword("");
+    setCode("");
+    setPendingUser(null);
+    setSecret(null);
+    setQrDataUrl(null);
+    setError(null);
+  }
+
+  async function submitCredentials() {
     setError(null);
     setSubmitting(true);
     try {
       const result = await signIn(email.trim(), password);
       if (result.status === "SUCCESS") {
-        await establishServerSession(result.session);
+        await establishServerSession(result.session, next);
         return;
       }
       if (result.status === "MFA_SETUP_REQUIRED") {
@@ -67,10 +84,35 @@ export function SignInFlow() {
       setPendingUser(result.user);
       setStep("mfa-code");
     } catch (err) {
+      if (err instanceof Error && err.name === "UserNotConfirmedException") {
+        setStep("confirm-email");
+        await resendConfirmationCode(email.trim()).catch((resendErr: Error) => setError(resendErr.message));
+        return;
+      }
       setError(err instanceof Error ? err.message : "Sign in failed.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleCredentialsSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await submitCredentials();
+  }
+
+  async function handleConfirmEmailSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await confirmSignUp(email.trim(), code.trim());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That code didn't work.");
+      setSubmitting(false);
+      return;
+    }
+    setCode("");
+    await submitCredentials();
   }
 
   async function handleMfaSetupSubmit(e: React.FormEvent) {
@@ -80,7 +122,7 @@ export function SignInFlow() {
     setSubmitting(true);
     try {
       const session = await confirmMfaSetup(pendingUser, code.trim());
-      await establishServerSession(session);
+      await establishServerSession(session, next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code didn't work.");
     } finally {
@@ -95,7 +137,7 @@ export function SignInFlow() {
     setSubmitting(true);
     try {
       const session = await submitMfaCode(pendingUser, code.trim());
-      await establishServerSession(session);
+      await establishServerSession(session, next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code didn't work.");
     } finally {
@@ -121,8 +163,10 @@ export function SignInFlow() {
           </p>
         ) : null}
         <div>
-          <label className="block text-sm text-ink/70 mb-1.5">Enter the 6-digit code from your app</label>
+          <label htmlFor="totp-setup-code" className="block text-sm text-ink/70 mb-1.5">Enter the 6-digit code from your app</label>
           <input
+            id="totp-setup-code"
+            autoComplete="one-time-code"
             required
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -138,6 +182,9 @@ export function SignInFlow() {
         >
           {submitting ? "Verifying..." : "Confirm & sign in"}
         </button>
+        <button type="button" onClick={startOver} className="w-full text-sm text-muted hover:text-ink">
+          Start over
+        </button>
       </form>
     );
   }
@@ -147,8 +194,10 @@ export function SignInFlow() {
       <form onSubmit={handleMfaCodeSubmit} className="space-y-4">
         <p className="text-sm text-muted">Enter the 6-digit code from your authenticator app.</p>
         <div>
-          <label className="block text-sm text-ink/70 mb-1.5">Authentication code</label>
+          <label htmlFor="totp-code" className="block text-sm text-ink/70 mb-1.5">Authentication code</label>
           <input
+            id="totp-code"
+            autoComplete="one-time-code"
             required
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -164,6 +213,43 @@ export function SignInFlow() {
         >
           {submitting ? "Verifying..." : "Verify & sign in"}
         </button>
+        <button type="button" onClick={startOver} className="w-full text-sm text-muted hover:text-ink">
+          Start over
+        </button>
+      </form>
+    );
+  }
+
+  if (step === "confirm-email") {
+    return (
+      <form onSubmit={handleConfirmEmailSubmit} className="space-y-4">
+        <p className="text-sm text-muted">
+          Your email isn&apos;t verified yet. We sent a new code to{" "}
+          <span className="font-medium text-ink">{email.trim()}</span>.
+        </p>
+        <div>
+          <label htmlFor="signin-confirm-code" className="block text-sm text-ink/70 mb-1.5">Verification code</label>
+          <input
+            id="signin-confirm-code"
+            autoComplete="one-time-code"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="123456"
+            className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+          />
+        </div>
+        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {submitting ? "Verifying..." : "Verify & sign in"}
+        </button>
+        <button type="button" onClick={startOver} className="w-full text-sm text-muted hover:text-ink">
+          Start over
+        </button>
       </form>
     );
   }
@@ -171,8 +257,10 @@ export function SignInFlow() {
   return (
     <form onSubmit={handleCredentialsSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm text-ink/70 mb-1.5">Email</label>
+        <label htmlFor="signin-email" className="block text-sm text-ink/70 mb-1.5">Email</label>
         <input
+          id="signin-email"
+          autoComplete="email"
           required
           type="email"
           value={email}
@@ -183,12 +271,14 @@ export function SignInFlow() {
       </div>
       <div>
         <div className="mb-1.5 flex items-center justify-between text-sm">
-          <label className="text-ink/70">Password</label>
+          <label htmlFor="signin-password" className="text-ink/70">Password</label>
           <Link href="/reset-password" className="font-medium text-brand hover:underline">
             Forgot password?
           </Link>
         </div>
         <input
+          id="signin-password"
+          autoComplete="current-password"
           required
           type="password"
           value={password}

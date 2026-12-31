@@ -46,11 +46,11 @@ model Program {
 }
 
 // A verified account, backed by an AWS Cognito user (email + MFA verified
-// there — this table just mirrors the identity for local relations/lookup).
+// there; this table just mirrors the identity for local relations/lookup).
 model User {
   id          String   @id @default(cuid())
   cognitoSub  String   @unique // Cognito's stable per-user "sub" claim
-  email       String   @unique
+  email       String // not unique: re-creating a Cognito account gives the same email a new sub
   displayName String? // optional public handle; reviews can still show "Anonymous"
   createdAt   DateTime @default(now())
   reviews     Review[]
@@ -74,6 +74,7 @@ model Review {
   careerSupportRating Int
   valueRating         Int
   comment             String
+  dedupeKey           String?    @unique // account + target + day, so simultaneous requests can't double-post
   createdAt           DateTime   @default(now())
 
   @@index([universityId])

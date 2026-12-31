@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@/generated/prisma/client";
+import { STUDENT_STATUSES } from "@/lib/categories";
 import { prisma } from "@/lib/prisma";
 import { checkSubmissionRate, checkTargetCooldown, checkUserReviewLimits, getClientIp } from "@/lib/rateLimit";
 import { getOrRefreshSessionUser, isCognitoConfigured } from "@/lib/session";
@@ -44,8 +46,8 @@ export async function POST(request: Request) {
   if (typeof comment !== "string" || comment.trim().length < 10) {
     return NextResponse.json({ error: "Review comment must be at least 10 characters." }, { status: 400 });
   }
-  if (typeof studentStatus !== "string" || !studentStatus) {
-    return NextResponse.json({ error: "studentStatus is required." }, { status: 400 });
+  if (typeof studentStatus !== "string" || !(STUDENT_STATUSES as readonly string[]).includes(studentStatus)) {
+    return NextResponse.json({ error: "Please choose a valid student status." }, { status: 400 });
   }
 
   const ratings: Record<string, number> = {};
@@ -81,22 +83,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: ALREADY_REVIEWED }, { status: 429 });
   }
 
-  const review = await prisma.review.create({
-    data: {
-      universityId,
-      programId: validProgramId,
-      targetType: validProgramId ? "PROGRAM" : "UNIVERSITY",
-      userId: sessionUserId,
-      studentStatus,
-      authorName: typeof authorName === "string" && authorName.trim() ? authorName.trim().slice(0, 60) : "Anonymous",
-      comment: comment.trim().slice(0, 2000),
-      overallRating: ratings.overallRating,
-      academicsRating: ratings.academicsRating,
-      campusLifeRating: ratings.campusLifeRating,
-      careerSupportRating: ratings.careerSupportRating,
-      valueRating: ratings.valueRating,
-    },
-  });
+  const data = {
+    universityId,
+    programId: validProgramId,
+    targetType: validProgramId ? "PROGRAM" : "UNIVERSITY",
+    userId: sessionUserId,
+    studentStatus,
+    authorName: typeof authorName === "string" && authorName.trim() ? authorName.trim().slice(0, 60) : "Anonymous",
+    comment: comment.trim().slice(0, 2000),
+    overallRating: ratings.overallRating,
+    academicsRating: ratings.academicsRating,
+    campusLifeRating: ratings.campusLifeRating,
+    careerSupportRating: ratings.careerSupportRating,
+    valueRating: ratings.valueRating,
+    dedupeKey: sessionUserId
+      ? [sessionUserId, universityId, validProgramId, new Date().toISOString().slice(0, 10)].join(":")
+      : null,
+  };
 
-  return NextResponse.json({ review }, { status: 201 });
+  try {
+    const review = await prisma.review.create({ data });
+    return NextResponse.json({ review }, { status: 201 });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return NextResponse.json({ error: ALREADY_REVIEWED }, { status: 429 });
+    }
+    throw err;
+  }
 }

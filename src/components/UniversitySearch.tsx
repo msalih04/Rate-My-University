@@ -7,6 +7,7 @@ import { SETTINGS } from "@/lib/categories";
 export type UniversityListItem = {
   slug: string;
   name: string;
+  shortName: string;
   city: string;
   setting: string;
   sizeCategory: string;
@@ -21,23 +22,28 @@ export type UniversityListItem = {
 
 const SETTING_FILTERS = ["All settings", ...SETTINGS] as const;
 
+/** Lowercases and drops apostrophes, so "queens" finds "Queen's". */
+function normalize(text: string) {
+  return text.toLowerCase().replace(/['\u2018\u2019]/g, "");
+}
+
 export function UniversitySearch({ universities }: { universities: UniversityListItem[] }) {
   const [query, setQuery] = useState("");
   const [settingFilter, setSettingFilter] = useState<(typeof SETTING_FILTERS)[number]>("All settings");
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalize(query.trim());
     return universities
       .filter((u) => settingFilter === "All settings" || u.setting === settingFilter)
       .map((u) => ({
         ...u,
-        matchedPrograms: q ? u.programNames.filter((name) => name.toLowerCase().includes(q)) : [],
+        matchedPrograms: q ? u.programNames.filter((name) => normalize(name).includes(q)) : [],
       }))
       .filter(
         (u) =>
           !q ||
           u.matchedPrograms.length > 0 ||
-          [u.name, u.city, u.setting].some((field) => field.toLowerCase().includes(q)),
+          [u.name, u.shortName, u.slug, u.city, u.setting].some((field) => normalize(field).includes(q)),
       );
   }, [query, settingFilter, universities]);
 
@@ -46,6 +52,7 @@ export function UniversitySearch({ universities }: { universities: UniversityLis
       <div className="relative mb-4">
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">🔍</span>
         <input
+          aria-label="Search universities"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name, city, or program..."
@@ -58,6 +65,7 @@ export function UniversitySearch({ universities }: { universities: UniversityLis
           <button
             key={s}
             onClick={() => setSettingFilter(s)}
+            aria-pressed={settingFilter === s}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               settingFilter === s
                 ? "border-brand bg-brand text-white"
