@@ -2,22 +2,30 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { signOutLocal } from "@/lib/cognitoClient";
 
 type MeResponse = {
   configured: boolean;
+  refreshed: boolean;
   user: { email: string; displayName: string | null } | null;
 };
 
 export function AccountMenu() {
+  const pathname = usePathname();
+  const router = useRouter();
   const [state, setState] = useState<MeResponse | null>(null);
 
   useEffect(() => {
     fetch("/api/auth/me")
       .then((res) => res.json())
-      .then(setState)
-      .catch(() => setState({ configured: false, user: null }));
-  }, []);
+      .then((me: MeResponse) => {
+        setState(me);
+        // The page was rendered with the expired session, so render it again as signed in.
+        if (me.refreshed) router.refresh();
+      })
+      .catch(() => setState((prev) => prev ?? { configured: false, refreshed: false, user: null }));
+  }, [pathname, router]);
 
   if (!state || !state.configured) return null;
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkSubmissionRate, checkTargetCooldown, getClientIp } from "@/lib/rateLimit";
-import { getSessionUser, isCognitoConfigured } from "@/lib/session";
+import { getOrRefreshSessionUser, isCognitoConfigured } from "@/lib/session";
 
 const RATING_KEYS = [
   "overallRating",
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   // Once configured, writing a review requires a signed-in, MFA-verified account.
   let sessionUserId: string | undefined;
   if (isCognitoConfigured()) {
-    const sessionUser = await getSessionUser();
+    const { user: sessionUser } = await getOrRefreshSessionUser();
     if (!sessionUser) {
       return NextResponse.json({ error: "Please sign in to write a review." }, { status: 401 });
     }
