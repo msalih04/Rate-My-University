@@ -36,7 +36,7 @@ ${PREFERENCE_FIELDS_PROMPT}
 
 Write "reply" as a short, friendly sentence or two reflecting back what you picked up, as if you're a helpful admissions counselor confirming you understood them.`;
 
-const CHAT_SYSTEM_PROMPT = `You are a friendly Ontario university admissions counselor having an ongoing back-and-forth chat with a high school student to understand what they're looking for. Read the full conversation history and extract the student's cumulative preferences from everything they've said so far — a later message can update or override an earlier one.
+const CHAT_SYSTEM_PROMPT = `You are a friendly Ontario university admissions counselor having an ongoing back-and-forth chat with a high school student to understand what they're looking for. Read the full conversation history and extract the student's cumulative preferences from everything they've said so far. A later message can update or override an earlier one.
 
 ${PREFERENCE_FIELDS_PROMPT}
 
@@ -92,7 +92,7 @@ function heuristicParse(message: string): InterpretedPreferences {
       affordabilityImportance,
     },
     reply:
-      "Thanks! I picked up what I could from your message. Note this quick keyword-based reading is a fallback because no GEMINI_API_KEY is configured, so it's less precise than the full AI version.",
+      "I can only pick up keywords right now, so I may have missed some details. Try naming a field of study, city size, or priorities like co-op or tuition, or answer the questions below instead.",
   };
 }
 
@@ -118,12 +118,9 @@ export async function interpretPreferencesFromText(message: string): Promise<Int
     );
 
     const text = response.text;
-    if (!text) return heuristicParse(message);
+    if (!text) throw new Error("Empty response from model");
 
-    const parsed = PreferencesSchema.safeParse(JSON.parse(text));
-    if (!parsed.success) return heuristicParse(message);
-
-    const { reply, ...preferences } = parsed.data;
+    const { reply, ...preferences } = PreferencesSchema.parse(JSON.parse(text));
     return { preferences: preferences as Preferences, reply };
   } catch (err) {
     console.error("[gemini] interpretPreferencesFromText failed, using heuristic fallback:", err);
@@ -141,15 +138,12 @@ const MAX_CHAT_HISTORY_TURNS = 20;
  * turn, e.g. "actually I don't care about research after all".
  */
 export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise<InterpretedPreferences> {
-  const lastUserText = [...history].reverse().find((m) => m.role === "user")?.text ?? "";
+  const userText = history
+    .filter((m) => m.role === "user")
+    .map((m) => m.text)
+    .join(". ");
   const client = getGeminiClient();
-  if (!client) {
-    const allUserText = history
-      .filter((m) => m.role === "user")
-      .map((m) => m.text)
-      .join(". ");
-    return heuristicParse(allUserText || lastUserText);
-  }
+  if (!client) return heuristicParse(userText);
 
   try {
     const contents = history.slice(-MAX_CHAT_HISTORY_TURNS).map((m) => ({
@@ -172,15 +166,12 @@ export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise
     );
 
     const text = response.text;
-    if (!text) return heuristicParse(lastUserText);
+    if (!text) throw new Error("Empty response from model");
 
-    const parsed = PreferencesSchema.safeParse(JSON.parse(text));
-    if (!parsed.success) return heuristicParse(lastUserText);
-
-    const { reply, ...preferences } = parsed.data;
+    const { reply, ...preferences } = PreferencesSchema.parse(JSON.parse(text));
     return { preferences: preferences as Preferences, reply };
   } catch (err) {
     console.error("[gemini] interpretPreferencesFromChat failed, using heuristic fallback:", err);
-    return heuristicParse(lastUserText);
+    return heuristicParse(userText);
   }
 }

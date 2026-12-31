@@ -16,6 +16,7 @@ export type UniversityListItem = {
   reviewCount: number;
   avgTuitionCAD: number;
   coopStrength: number;
+  programNames: string[];
 };
 
 const SETTING_FILTERS = ["All settings", ...SETTINGS] as const;
@@ -26,12 +27,18 @@ export function UniversitySearch({ universities }: { universities: UniversityLis
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return universities.filter((u) => {
-      const matchesSetting = settingFilter === "All settings" || u.setting === settingFilter;
-      const matchesQuery =
-        !q || u.name.toLowerCase().includes(q) || u.city.toLowerCase().includes(q) || u.setting.toLowerCase().includes(q);
-      return matchesSetting && matchesQuery;
-    });
+    return universities
+      .filter((u) => settingFilter === "All settings" || u.setting === settingFilter)
+      .map((u) => ({
+        ...u,
+        matchedPrograms: q ? u.programNames.filter((name) => name.toLowerCase().includes(q)) : [],
+      }))
+      .filter(
+        (u) =>
+          !q ||
+          u.matchedPrograms.length > 0 ||
+          [u.name, u.city, u.setting].some((field) => field.toLowerCase().includes(q)),
+      );
   }, [query, settingFilter, universities]);
 
   return (

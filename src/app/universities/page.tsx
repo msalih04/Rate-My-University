@@ -28,6 +28,7 @@ export default async function UniversitiesPage() {
       reviewCount: summary.count,
       avgTuitionCAD: u.avgTuitionCAD,
       coopStrength: u.coopStrength,
+      programNames: u.programs.map((p) => p.name),
     };
   });
 
