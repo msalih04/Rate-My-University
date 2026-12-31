@@ -1,9 +1,12 @@
-import { isCognitoConfigured } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 import { SignUpFlow } from "./SignUpFlow";
 
 export const metadata = { title: "Sign Up | Rate My University" };
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  if (await getSessionUser()) redirect("/");
+
   return (
     <div className="mx-auto max-w-md px-4 sm:px-6 py-16">
       <h1 className="font-serif text-3xl text-ink mb-2">Create your account</h1>

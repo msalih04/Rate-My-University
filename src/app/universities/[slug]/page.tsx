@@ -11,6 +11,12 @@ import { StarRating } from "@/components/StarRating";
 import { PROGRAM_CATEGORY_LABELS, type ProgramCategory } from "@/lib/categories";
 import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 
+export async function generateMetadata({ params }: PageProps<"/universities/[slug]">) {
+  const { slug } = await params;
+  const university = await prisma.university.findUnique({ where: { slug }, select: { name: true } });
+  return { title: `${university?.name ?? "Not found"} | Rate My University` };
+}
+
 export default async function UniversityPage({ params }: PageProps<"/universities/[slug]">) {
   const { slug } = await params;
 

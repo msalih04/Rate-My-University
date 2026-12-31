@@ -33,7 +33,7 @@ export function AccountMenu() {
     return (
       <Link
         href="/sign-in"
-        className="rounded-full border border-border-c px-4 py-2 text-sm font-medium text-ink hover:bg-card-muted transition-colors"
+        className="rounded-full border border-border-c px-2.5 py-2 font-medium text-ink sm:px-4 hover:bg-card-muted transition-colors"
       >
         Sign in
       </Link>
@@ -49,11 +49,13 @@ export function AccountMenu() {
   }
 
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="hidden sm:inline text-muted">{state.user.email}</span>
+    <div className="flex items-center gap-2">
+      <span className="hidden max-w-48 truncate text-muted lg:inline" title={state.user.email}>
+        {state.user.email}
+      </span>
       <button
         onClick={handleSignOut}
-        className="rounded-full border border-border-c px-4 py-2 font-medium text-ink hover:bg-card-muted transition-colors"
+        className="rounded-full border border-border-c px-2.5 py-2 font-medium text-ink sm:px-4 hover:bg-card-muted transition-colors"
       >
         Sign out
       </button>

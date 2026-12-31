@@ -19,6 +19,7 @@ export default async function UniversitiesPage() {
     return {
       slug: u.slug,
       name: u.name,
+      shortName: u.shortName,
       city: u.city,
       setting: u.setting,
       sizeCategory: u.sizeCategory,
@@ -35,7 +36,7 @@ export default async function UniversitiesPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-12">
       <h1 className="font-serif text-3xl text-ink mb-2">All Universities</h1>
-      <p className="text-muted mb-8">Search and filter Ontario&apos;s top schools by setting, size, or program to find your shortlist.</p>
+      <p className="text-muted mb-8">Search and filter Ontario&apos;s top schools by name, city, setting, or program to find your shortlist.</p>
       <UniversitySearch universities={items} />
     </div>
   );
