@@ -18,8 +18,9 @@ function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
     .join(" and ");
 
   let text = `Based on ${fieldPhrase} and what you told me matters most, ${best.university.name} looks like your strongest fit (${best.score}/100 match).`;
-  if (best.reasons.length) {
-    text += ` ${best.reasons[0]}`;
+  const detail = best.caveat ?? best.reasons[0];
+  if (detail) {
+    text += ` ${detail}`;
   }
   if (runnerUps) {
     text += ` ${runnerUps} are also worth a close look if you want to compare options.`;
@@ -41,7 +42,7 @@ export async function generateRecommendationSummary(
         (m, i) =>
           `${i + 1}. ${m.university.name} (${m.score}/100 match)${
             m.matchedProgram ? `, program: ${m.matchedProgram.name}` : ""
-          }. Reasons: ${m.reasons.join(" ")}`,
+          }. ${m.caveat ? `Caveat: ${m.caveat} ` : ""}Reasons: ${m.reasons.join(" ")}`,
       )
       .join("\n");
 

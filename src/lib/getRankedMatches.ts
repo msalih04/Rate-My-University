@@ -8,6 +8,7 @@ export type RecommendationResult = {
   matches: {
     score: number;
     reasons: string[];
+    caveat: string | null;
     matchedProgram: { id: string; slug: string; name: string } | null;
     university: {
       id: string;
@@ -71,6 +72,7 @@ export async function getRecommendationResult(preferences: Preferences): Promise
     matches: top.map((m) => ({
       score: m.score,
       reasons: m.reasons,
+      caveat: m.caveat,
       matchedProgram: m.matchedProgram
         ? { id: m.matchedProgram.id, slug: m.matchedProgram.slug, name: m.matchedProgram.name }
         : null,
