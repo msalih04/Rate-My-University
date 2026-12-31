@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { checkSubmissionRate, checkTargetCooldown, getClientIp } from "@/lib/rateLimit";
+import { checkSubmissionRate, checkTargetCooldown, checkUserReviewLimits, getClientIp } from "@/lib/rateLimit";
 import { getOrRefreshSessionUser, isCognitoConfigured } from "@/lib/session";
 
 const RATING_KEYS = [
@@ -10,6 +10,9 @@ const RATING_KEYS = [
   "careerSupportRating",
   "valueRating",
 ] as const;
+
+const TOO_MANY = "You're submitting reviews too quickly. Please try again later.";
+const ALREADY_REVIEWED = "You've already reviewed this recently. Thanks for your input!";
 
 export async function POST(request: Request) {
   // Accounts are opt-in per deployment (see NEXT_PUBLIC_COGNITO_* in .env.example).
@@ -24,11 +27,8 @@ export async function POST(request: Request) {
   }
 
   const ip = getClientIp(request);
-  if (!checkSubmissionRate(ip)) {
-    return NextResponse.json(
-      { error: "You're submitting reviews too quickly. Please try again later." },
-      { status: 429 },
-    );
+  if (!sessionUserId && !checkSubmissionRate(ip)) {
+    return NextResponse.json({ error: TOO_MANY }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null);
@@ -72,11 +72,13 @@ export async function POST(request: Request) {
     validProgramId = program.id;
   }
 
-  if (!checkTargetCooldown(ip, `${universityId}:${validProgramId ?? "university"}`)) {
-    return NextResponse.json(
-      { error: "You've already reviewed this recently. Thanks for your input!" },
-      { status: 429 },
-    );
+  if (sessionUserId) {
+    const limit = await checkUserReviewLimits(sessionUserId, universityId, validProgramId ?? null);
+    if (limit !== "ok") {
+      return NextResponse.json({ error: limit === "too-many" ? TOO_MANY : ALREADY_REVIEWED }, { status: 429 });
+    }
+  } else if (!checkTargetCooldown(ip, `${universityId}:${validProgramId ?? "university"}`)) {
+    return NextResponse.json({ error: ALREADY_REVIEWED }, { status: 429 });
   }
 
   const review = await prisma.review.create({

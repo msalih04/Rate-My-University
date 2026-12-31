@@ -1,10 +1,9 @@
-// Lightweight, in-memory anti-abuse checks for the reviews API.
-//
-// This intentionally does NOT require accounts or email verification (see
-// project decision: ship simple rate limiting now, revisit real auth
-// later). Limitations: state resets on server restart and isn't shared
-// across multiple server instances — fine for a single-process deployment,
-// but swap for a shared store (e.g. Upstash Redis) before scaling out.
+import { prisma } from "@/lib/prisma";
+
+// Signed-in reviewers are limited by account, using the reviews already in the
+// database. Everything else is limited by IP in memory, which is only a light
+// deterrent: it resets on restart, isn't shared between server instances, and
+// x-forwarded-for can be spoofed.
 
 const submissionsByIp = new Map<string, number[]>();
 const lastReviewByIpAndTarget = new Map<string, number>();
@@ -14,7 +13,7 @@ const MAX_SUBMISSIONS_PER_WINDOW = 5;
 const SUBMISSION_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const SAME_TARGET_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-// Separate, more generous limit for the AI recommender chat — a real
+// Separate, more generous limit for the AI recommender chat. A real
 // back-and-forth conversation needs far more than the 5/hour review limit.
 const MAX_CHAT_MESSAGES_PER_WINDOW = 30;
 const CHAT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
@@ -59,4 +58,21 @@ export function checkTargetCooldown(ip: string, targetKey: string): boolean {
   if (last && now - last < SAME_TARGET_COOLDOWN_MS) return false;
   lastReviewByIpAndTarget.set(key, now);
   return true;
+}
+
+/** Checks an account's recent reviews against the hourly limit and the per-target cooldown. */
+export async function checkUserReviewLimits(
+  userId: string,
+  universityId: string,
+  programId: string | null,
+): Promise<"ok" | "too-many" | "already-reviewed"> {
+  const now = Date.now();
+  const recent = await prisma.review.findMany({
+    where: { userId, createdAt: { gte: new Date(now - SAME_TARGET_COOLDOWN_MS) } },
+    select: { universityId: true, programId: true, createdAt: true },
+  });
+
+  if (recent.some((r) => r.universityId === universityId && r.programId === programId)) return "already-reviewed";
+  const lastHour = recent.filter((r) => now - r.createdAt.getTime() < SUBMISSION_WINDOW_MS);
+  return lastHour.length >= MAX_SUBMISSIONS_PER_WINDOW ? "too-many" : "ok";
 }
