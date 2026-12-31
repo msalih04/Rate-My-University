@@ -23,7 +23,11 @@ export function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
   return (
     <ul className="space-y-4">
       {reviews.map((r) => (
-        <li key={r.id} className="rounded-2xl border border-border-c bg-card p-5">
+        <li
+          key={r.id}
+          id={`review-${r.id}`}
+          className="scroll-mt-24 rounded-2xl border border-border-c bg-card p-5 target:border-brand target:ring-2 target:ring-brand/30"
+        >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="font-medium text-sm text-ink">{r.authorName}</span>
