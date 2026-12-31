@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { summarizeReviews } from "@/lib/ratings";
 import { UniversityCard } from "@/components/UniversityCard";
 
 export default async function HomePage() {
+  // Without this the page is prerendered at build time, freezing ratings until the next deploy.
+  await connection();
+
   const [universities, programCount, reviewCount] = await Promise.all([
     prisma.university.findMany({
       include: { programs: true, reviews: { where: { programId: null } } },

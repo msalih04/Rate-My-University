@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { upsertUserFromIdToken, SESSION_COOKIE, REFRESH_COOKIE } from "@/lib/session";
-
-const ACCESS_TOKEN_MAX_AGE = 60 * 60; // 1 hour, matches Cognito's default access token lifetime
-const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, matches Cognito's default refresh token lifetime
+import {
+  upsertUserFromIdToken,
+  sessionCookieOptions,
+  ACCESS_TOKEN_MAX_AGE,
+  REFRESH_TOKEN_MAX_AGE,
+  REFRESH_COOKIE,
+  SESSION_COOKIE,
+} from "@/lib/session";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -24,21 +28,8 @@ export async function POST(request: Request) {
   }
 
   const store = await cookies();
-  const secure = process.env.NODE_ENV === "production";
-  store.set(SESSION_COOKIE, accessToken, {
-    httpOnly: true,
-    secure,
-    sameSite: "lax",
-    path: "/",
-    maxAge: ACCESS_TOKEN_MAX_AGE,
-  });
-  store.set(REFRESH_COOKIE, refreshToken, {
-    httpOnly: true,
-    secure,
-    sameSite: "lax",
-    path: "/",
-    maxAge: REFRESH_TOKEN_MAX_AGE,
-  });
+  store.set(SESSION_COOKIE, accessToken, sessionCookieOptions(ACCESS_TOKEN_MAX_AGE));
+  store.set(REFRESH_COOKIE, refreshToken, sessionCookieOptions(REFRESH_TOKEN_MAX_AGE));
 
   return NextResponse.json({ email: user.email, displayName: user.displayName });
 }

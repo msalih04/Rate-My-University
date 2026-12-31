@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { STUDENT_STATUSES } from "@/lib/categories";
@@ -31,7 +31,8 @@ export function ReviewForm({
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [postedId, setPostedId] = useState<string | null>(null);
+  const [refreshing, startRefresh] = useTransition();
   const [ratings, setRatings] = useState<Record<RatingKey, number>>({
     overallRating: 4,
     academicsRating: 4,
@@ -42,6 +43,11 @@ export function ReviewForm({
   const [studentStatus, setStudentStatus] = useState<string>(STUDENT_STATUSES[0]);
   const [authorName, setAuthorName] = useState("");
   const [comment, setComment] = useState("");
+
+  // Once the refreshed list contains the new review, jump to it.
+  useEffect(() => {
+    if (postedId && !refreshing) window.location.hash = `review-${postedId}`;
+  }, [postedId, refreshing]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,15 +70,27 @@ export function ReviewForm({
         const body = await res.json().catch(() => null);
         throw new Error(body?.error ?? "Something went wrong submitting your review.");
       }
-      setComment("");
-      setAuthorName("");
-      setSuccess(true);
-      router.refresh();
+      const { review }: { review: { id: string } } = await res.json();
+      startRefresh(() => {
+        setPostedId(review.id);
+        router.refresh();
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (postedId) {
+    return (
+      <div id="write-review" className="rounded-2xl border border-border-c bg-card p-6 text-center scroll-mt-24">
+        <h3 className="font-serif text-xl text-ink">Thanks, your review is live!</h3>
+        <a href={`#review-${postedId}`} className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
+          See your review
+        </a>
+      </div>
+    );
   }
 
   if (requireSignIn) {
@@ -171,7 +189,6 @@ export function ReviewForm({
       </div>
 
       {error ? <p className="text-sm text-red-500">{error}</p> : null}
-      {success ? <p className="text-sm text-teal-dark">Thanks, your review has been posted!</p> : null}
 
       <button
         type="submit"

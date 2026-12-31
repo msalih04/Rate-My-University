@@ -1,11 +1,28 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
-import { CognitoIdentityProviderClient, InitiateAuthCommand } from "@aws-sdk/client-cognito-identity-provider";
+import {
+  CognitoIdentityProviderClient,
+  InitiateAuthCommand,
+  NotAuthorizedException,
+} from "@aws-sdk/client-cognito-identity-provider";
 import { prisma } from "@/lib/prisma";
 
 export const SESSION_COOKIE = "rmu_session";
 export const REFRESH_COOKIE = "rmu_refresh";
+
+export const ACCESS_TOKEN_MAX_AGE = 60 * 60; // 1 hour, matches Cognito's default access token lifetime
+export const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, matches Cognito's default refresh token lifetime
+
+export function sessionCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge,
+  } as const;
+}
 
 function userPoolId() {
   return process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID;
@@ -61,14 +78,9 @@ export async function upsertUserFromIdToken(idToken: string) {
   });
 }
 
-/** Reads the session cookie, verifies it, and returns the matching local user (or null). */
-export async function getSessionUser() {
+async function findUserByAccessToken(token: string) {
   const verifier = getAccessVerifier();
   if (!verifier) return null;
-
-  const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
 
   try {
     const payload = await verifier.verify(token);
@@ -78,23 +90,52 @@ export async function getSessionUser() {
   }
 }
 
-/** Exchanges a refresh token for a new access token (server-side, no SRP needed for this flow). */
-export async function refreshAccessToken(refreshToken: string): Promise<string | null> {
-  const client = clientId();
-  const awsRegion = region();
-  if (!client || !awsRegion) return null;
+/** Reads the session cookie, verifies it, and returns the matching local user (or null). */
+export async function getSessionUser() {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? findUserByAccessToken(token) : null;
+}
 
-  const sdk = new CognitoIdentityProviderClient({ region: awsRegion });
+/**
+ * Like getSessionUser, but renews an expired access token from the refresh cookie.
+ * Route handlers only: server components can't set cookies.
+ */
+export async function getOrRefreshSessionUser() {
+  const user = await getSessionUser();
+  if (user) return { user, refreshed: false };
+
+  const store = await cookies();
+  const refreshToken = store.get(REFRESH_COOKIE)?.value;
+  if (!refreshToken || !isCognitoConfigured()) return { user: null, refreshed: false };
+
   try {
-    const result = await sdk.send(
-      new InitiateAuthCommand({
-        AuthFlow: "REFRESH_TOKEN_AUTH",
-        ClientId: client,
-        AuthParameters: { REFRESH_TOKEN: refreshToken },
-      }),
-    );
-    return result.AuthenticationResult?.AccessToken ?? null;
-  } catch {
-    return null;
+    const accessToken = await refreshAccessToken(refreshToken);
+    const refreshedUser = accessToken ? await findUserByAccessToken(accessToken) : null;
+    if (!accessToken || !refreshedUser) return { user: null, refreshed: false };
+
+    store.set(SESSION_COOKIE, accessToken, sessionCookieOptions(ACCESS_TOKEN_MAX_AGE));
+    return { user: refreshedUser, refreshed: true };
+  } catch (err) {
+    // Only a rejected token ends the session. A network blip shouldn't sign anyone out.
+    if (err instanceof NotAuthorizedException) {
+      store.delete(SESSION_COOKIE);
+      store.delete(REFRESH_COOKIE);
+    } else {
+      console.error("[auth] Failed to refresh session:", err);
+    }
+    return { user: null, refreshed: false };
   }
+}
+
+/** Exchanges a refresh token for a new access token (server-side, no SRP needed for this flow). */
+async function refreshAccessToken(refreshToken: string): Promise<string | undefined> {
+  const sdk = new CognitoIdentityProviderClient({ region: region() });
+  const result = await sdk.send(
+    new InitiateAuthCommand({
+      AuthFlow: "REFRESH_TOKEN_AUTH",
+      ClientId: clientId(),
+      AuthParameters: { REFRESH_TOKEN: refreshToken },
+    }),
+  );
+  return result.AuthenticationResult?.AccessToken;
 }

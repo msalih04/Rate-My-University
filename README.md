@@ -1,46 +1,79 @@
 # Rate My University
 
-A "Rate My Professor"-style app for universities and university **programs**, scoped to popular
-Ontario schools: University of Waterloo, University of Toronto, McMaster, University of Guelph,
-Toronto Metropolitan University (TMU), Queen's University, and Wilfrid Laurier University.
+A "Rate My Professor" style app for Ontario universities and their programs, with Compass, an AI
+recommender that matches students to schools.
+
+**Live site:** https://main.d3loai7cua8o3i.amplifyapp.com
+
+Covers 7 schools and 70 programs: Waterloo, Toronto, McMaster, Guelph, Toronto Metropolitan (TMU),
+Queen's, and Wilfrid Laurier. The starting reviews are sample data written for this project, and the
+tuition and enrolment figures are approximate.
 
 ## Features
 
-- **University & program ratings** — students rate on Overall, Academics, Campus Life, Career
-  Support, and Value for Money. Reviews can be left at the university level or for a specific
-  program (e.g. Waterloo's Computer Science, McMaster's Health Sciences).
-- **AI Recommender chatbot** (`/recommend`) — a conversational quiz asks about your field of
-  interest, preferred campus setting/size, and how much you value co-op, research, campus life,
-  and affordability. A scoring engine (`src/lib/recommend.ts`) ranks all 7 schools against your
-  answers using both seeded baseline data and live aggregated review ratings, and explains *why*
-  each school matched.
-- If `ANTHROPIC_API_KEY` is set, the recommender also asks Claude to write a natural-language
-  summary of your top matches; otherwise it falls back to a deterministic templated summary, so
-  the feature works fully offline.
+- **Ratings and reviews** for whole universities or specific programs, scored on Overall, Academics,
+  Campus Life, Career Support, and Value for Money.
+- **Compass** (`/recommend`): answer seven quick questions or describe what you want in your own
+  words. Gemini turns the conversation into structured preferences, a weighted scoring function ranks
+  every school out of 100, and Gemini writes a short summary of the results. The ranking itself is
+  plain code, so every score can be explained.
+- **Accounts** through AWS Cognito, with authenticator app (TOTP) support. Signing in is required to
+  post a review when Cognito is configured.
+- **Optional integrations.** Without a Gemini key, Compass falls back to keyword matching and a
+  templated summary. Without Cognito, reviews are open and anonymous.
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind CSS
-- Prisma 7 + SQLite (via the `better-sqlite3` driver adapter)
+| Layer | Tools |
+| --- | --- |
+| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Data | Prisma 7, SQLite locally, Turso (libSQL) in production |
+| AI | Google Gemini (`gemini-3.5-flash-lite`), Zod for validating its output |
+| Auth | AWS Cognito, JWTs verified on the server, sessions in httpOnly cookies |
+| Hosting | AWS Amplify, which deploys on every push to `main` |
+| CI | GitHub Actions: migrations, seed, type check, lint, build |
 
 ## Getting started
 
 ```bash
+cp .env.example .env
 npm install
-npx prisma migrate dev   # creates dev.db and applies the schema
-npx prisma db seed       # seeds the 7 universities, their programs, and sample reviews
+npx prisma migrate deploy   # creates dev.db
+npx prisma db seed          # deletes existing data, then adds the schools, programs, and sample reviews
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. Copy `.env` first, because `npm install` needs `DATABASE_URL`.
 
-Copy `.env.example` to `.env` if you want to customize `DATABASE_URL` or add `ANTHROPIC_API_KEY`.
+## Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | `file:./dev.db` locally, `libsql://...` for Turso |
+| `DATABASE_AUTH_TOKEN` | Turso only | Turso database token |
+| `GEMINI_API_KEY` | No | Turns on the AI parts of Compass |
+| `NEXT_PUBLIC_COGNITO_USER_POOL_ID` | No | Turns on accounts, together with the client ID |
+| `NEXT_PUBLIC_COGNITO_CLIENT_ID` | No | Turns on accounts, together with the pool ID |
+
+See [`cognito/README.md`](./cognito/README.md) for setting up the user pool.
+
+## Deployment
+
+`amplify.yml` defines the Amplify build. Two parts of it are less obvious:
+
+- Migrations run through `scripts/migrate-libsql.ts`, because `prisma migrate deploy` doesn't accept
+  `libsql://` URLs.
+- Environment variables are written to `.env.production` before the build, because Amplify doesn't
+  pass them to the running server otherwise.
+
+Setting `RUN_SEED=true` seeds the database during a build. It **deletes all existing reviews**, so
+only use it for the first deploy.
 
 ## Project structure
 
-- `prisma/schema.prisma` — `University`, `Program`, and `Review` models.
-- `prisma/seed.ts` — seed data for the 7 Ontario schools and their programs.
-- `src/lib/recommend.ts` — the recommendation scoring engine used by `/api/recommend`.
-- `src/lib/ratings.ts` — aggregates raw reviews into a per-category rating breakdown.
-- `src/app/universities` — university and program listing/detail pages.
-- `src/app/recommend` — the AI Recommender chat UI.
+- `prisma/schema.prisma`: the `University`, `Program`, `User`, and `Review` models
+- `src/app`: pages, plus the API routes under `src/app/api`
+- `src/lib/recommend.ts`: the scoring engine
+- `src/lib/interpretPreferences.ts`: turns chat messages into preferences
+- `src/lib/session.ts`: session verification and renewal
+- `src/lib/ratings.ts`: averages reviews into rating breakdowns
