@@ -14,6 +14,7 @@ export function UniversityListRow({
   reviewCount,
   avgTuitionCAD,
   coopStrength,
+  matchedPrograms,
 }: {
   slug: string;
   name: string;
@@ -26,6 +27,7 @@ export function UniversityListRow({
   reviewCount: number;
   avgTuitionCAD: number;
   coopStrength: number;
+  matchedPrograms: string[];
 }) {
   return (
     <Link
@@ -41,6 +43,9 @@ export function UniversityListRow({
           {city}, ON · {sizeCategory} school · {Math.round(studentPopulation / 1000)}k students
         </p>
         <p className="mt-1 text-sm text-ink/70">{description}</p>
+        {matchedPrograms.length > 0 ? (
+          <p className="mt-1 text-sm font-medium text-teal-dark">Programs: {matchedPrograms.join(", ")}</p>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-6 sm:gap-8">
