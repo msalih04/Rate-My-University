@@ -29,7 +29,7 @@ export default async function HomePage() {
           actually <em className="text-brand italic">belong.</em>
         </h1>
         <p className="mt-6 text-lg text-muted max-w-2xl mx-auto">
-          Real reviews from Ontario students, rated on academics, campus life, career support, and
+          Student reviews of Ontario universities, rated on academics, campus life, career support, and
           value. Then let Compass, our AI recommender, match you to the right school in under two minutes.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
