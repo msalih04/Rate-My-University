@@ -182,7 +182,12 @@ export function SignInFlow() {
         />
       </div>
       <div>
-        <label className="block text-sm text-ink/70 mb-1.5">Password</label>
+        <div className="mb-1.5 flex items-center justify-between text-sm">
+          <label className="text-ink/70">Password</label>
+          <Link href="/reset-password" className="font-medium text-brand hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <input
           required
           type="password"

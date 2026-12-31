@@ -43,6 +43,27 @@ export function resendConfirmationCode(email: string): Promise<void> {
   });
 }
 
+/** Emails a reset code. Resolves the same way for unknown emails, so it can't be used to check who has an account. */
+export function requestPasswordReset(email: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    user.forgotPassword({
+      onSuccess: () => resolve(),
+      onFailure: (err) => (err.name === "UserNotFoundException" ? resolve() : reject(err)),
+    });
+  });
+}
+
+export function confirmPasswordReset(email: string, code: string, newPassword: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    user.confirmPassword(code, newPassword, {
+      onSuccess: () => resolve(),
+      onFailure: (err) => reject(err),
+    });
+  });
+}
+
 export type SignInResult =
   | { status: "SUCCESS"; session: CognitoUserSession }
   | { status: "MFA_SETUP_REQUIRED"; user: CognitoUser }
