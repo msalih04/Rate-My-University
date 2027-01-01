@@ -100,6 +100,13 @@ describe("with Gemini", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
+  it("leaves Gemini alone once a visitor has used their share", async () => {
+    gemini.generateContent.mockClear();
+    const { preferences } = await interpretPreferencesFromChat([user("I want business")], NEUTRAL_PREFERENCES, false);
+    expect(preferences.category).toBe("BUSINESS");
+    expect(gemini.generateContent).not.toHaveBeenCalled();
+  });
+
   it("uses the model's answer and sends the whole conversation", async () => {
     gemini.generateContent.mockResolvedValue({ text: JSON.stringify(answer) });
     const history = Array.from({ length: 61 }, (_, i) => (i % 2 ? assistant("ok") : user(`message ${i}`)));

@@ -24,7 +24,7 @@ export type RecommendationResult = {
   }[];
 };
 
-export async function getRecommendationResult(preferences: Preferences): Promise<RecommendationResult> {
+export async function getRecommendationResult(preferences: Preferences, useAi = true): Promise<RecommendationResult> {
   const universities = await prisma.university.findMany({
     include: {
       programs: { include: { reviews: true } },
@@ -65,7 +65,7 @@ export async function getRecommendationResult(preferences: Preferences): Promise
   const ranked = rankUniversities(forMatch, preferences);
   const top = ranked.slice(0, 4);
 
-  const summary = await generateRecommendationSummary(top, preferences);
+  const summary = await generateRecommendationSummary(top, preferences, useAi);
 
   return {
     summary,

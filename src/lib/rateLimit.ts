@@ -1,27 +1,65 @@
+import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 
-// Signed-in reviewers are limited by account, using the reviews already in the
-// database. Everything else is limited by IP in memory, which is only a light
-// deterrent: it resets on restart, isn't shared between server instances, and
-// x-forwarded-for can be spoofed.
+// Signed-in reviewers are limited by account, using the reviews already in the database. Compass is
+// limited by address, counted in the database so every server instance shares one count. Anonymous
+// reviews, only possible without Cognito, get a lighter in-memory limit.
 
 const submissionsByIp = new Map<string, number[]>();
 const lastReviewByIpAndTarget = new Map<string, number>();
-const chatMessagesByIp = new Map<string, number[]>();
 
 const MAX_SUBMISSIONS_PER_WINDOW = 5;
 const SUBMISSION_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const SAME_TARGET_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-// Separate, more generous limit for the AI recommender chat. A real
-// back-and-forth conversation needs far more than the 5/hour review limit.
-const MAX_CHAT_MESSAGES_PER_WINDOW = 30;
-const CHAT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const LIMITS = {
+  chat: { max: 30, windowMs: 10 * 60 * 1000 },
+  recommend: { max: 30, windowMs: 10 * 60 * 1000 },
+  // Gemini's free tier allows 500 requests a day in total, so one visitor shouldn't be able to use them all.
+  ai: { max: 100, windowMs: 24 * 60 * 60 * 1000 },
+} as const;
+
+/**
+ * Visitors can put anything at the start of x-forwarded-for, but the hosting adds the real address near
+ * the end. This is how many of the hosting's own addresses come after it.
+ */
+const PROXIES_AFTER_VISITOR = 1;
 
 export function getClientIp(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) return forwardedFor.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
+  const addresses = (request.headers.get("x-forwarded-for") ?? "").split(",").map((a) => a.trim()).filter(Boolean);
+  return addresses.at(-1 - PROXIES_AFTER_VISITOR) ?? addresses[0] ?? "unknown";
+}
+
+/** One home or phone connection gets a whole block of IPv6 addresses, so the block counts as one visitor. */
+function addressBlock(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [start, end = ""] = ip.toLowerCase().split("::");
+  const groups = start.split(":").filter(Boolean);
+  const endGroups = end.split(":").filter(Boolean);
+  const zeros = ip.includes("::") ? Array<string>(Math.max(0, 8 - groups.length - endGroups.length)).fill("0") : [];
+  return [...groups, ...zeros, ...endGroups].slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":");
+}
+
+/** Counts one use and returns true if the visitor is still within the limit. */
+export async function checkRate(limit: keyof typeof LIMITS, ip: string): Promise<boolean> {
+  const { max, windowMs } = LIMITS[limit];
+  const window = Math.floor(Date.now() / windowMs);
+  // Hashed with a secret, so the database never holds anyone's address.
+  const visitor = createHmac("sha256", process.env.DATABASE_AUTH_TOKEN || "local").update(addressBlock(ip)).digest("hex");
+
+  try {
+    const { count } = await prisma.rateLimit.upsert({
+      where: { key: `${limit}:${window}:${visitor}` },
+      create: { key: `${limit}:${window}:${visitor}`, expiresAt: new Date((window + 1) * windowMs) },
+      update: { count: { increment: 1 } },
+    });
+    if (count === 1) await prisma.rateLimit.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    return count <= max;
+  } catch (err) {
+    // A database problem shouldn't take Compass down with it.
+    console.error("[rate-limit] Couldn't count this request:", err);
+    return true;
+  }
 }
 
 /** Returns true if this IP is still under its rolling submission limit. */
@@ -34,19 +72,6 @@ export function checkSubmissionRate(ip: string): boolean {
   }
   timestamps.push(now);
   submissionsByIp.set(ip, timestamps);
-  return true;
-}
-
-/** Returns true if this IP is still under its rolling chat-message limit. */
-export function checkChatRate(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = (chatMessagesByIp.get(ip) ?? []).filter((t) => now - t < CHAT_WINDOW_MS);
-  if (timestamps.length >= MAX_CHAT_MESSAGES_PER_WINDOW) {
-    chatMessagesByIp.set(ip, timestamps);
-    return false;
-  }
-  timestamps.push(now);
-  chatMessagesByIp.set(ip, timestamps);
   return true;
 }
 
