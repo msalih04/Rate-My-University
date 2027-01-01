@@ -89,8 +89,21 @@ export function requestPasswordReset(email: string): Promise<"sent" | "verify-fi
   });
 }
 
-export function confirmPasswordReset(email: string, code: string, newPassword: string): Promise<void> {
-  return new Promise((resolve, reject) => {
+/** True if the password is the account's current one. Any failure counts as no, leaving Cognito to decide. */
+function isCurrentPassword(email: string, password: string): Promise<boolean> {
+  return signIn(email, password).then(
+    () => true,
+    () => false,
+  );
+}
+
+/** Refuses the current password here. Older ones are refused by Cognito's password history setting. */
+export async function confirmPasswordReset(email: string, code: string, newPassword: string): Promise<void> {
+  // Checked before the code is used, so the same code still works with a different password.
+  if (await isCurrentPassword(email, newPassword)) {
+    throw new Error("That's already your password. Please choose a new one.");
+  }
+  await new Promise<void>((resolve, reject) => {
     const user = getUser(email);
     user.confirmPassword(code, newPassword, {
       onSuccess: () => resolve(),
