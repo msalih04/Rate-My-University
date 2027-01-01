@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/universities/[slu
   const { slug } = await params;
   const university = await prisma.university.findUnique({ where: { slug }, select: { name: true, description: true } });
   return {
-    title: `${university?.name ?? "Not found"} | Rate My University`,
+    title: university?.name ?? "Not found",
     description: university?.description,
   };
 }

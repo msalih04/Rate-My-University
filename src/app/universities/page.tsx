@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { summarizeReviews } from "@/lib/ratings";
 import { UniversitySearch } from "@/components/UniversitySearch";
 
-export const metadata = { title: "Universities | Rate My University" };
+export const metadata = { title: "Universities" };
 
 export default async function UniversitiesPage() {
   // Without this the page is prerendered at build time, freezing ratings until the next deploy.

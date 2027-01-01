@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 import { SignUpFlow } from "./SignUpFlow";
 
-export const metadata = { title: "Sign Up | Rate My University" };
+export const metadata = { title: "Sign Up" };
 
 export default async function SignUpPage() {
   if (await getSessionUser()) redirect("/");

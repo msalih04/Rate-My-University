@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import "./globals.css";
-import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { Nav } from "@/components/Nav";
 
 const geistSans = Geist({
@@ -23,8 +23,8 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  openGraph: { siteName: "Rate My University", type: "website" },
-  title: "Rate My University",
+  openGraph: { siteName: SITE_NAME, type: "website" },
+  title: { default: `${SITE_NAME} | Find the Ontario university that fits you`, template: `%s | ${SITE_NAME}` },
   description: "Ratings, reviews, and Compass, an AI recommender, for popular Ontario universities and their programs.",
 };
 
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Nav />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-border-c py-6 text-center text-xs text-muted">
-          Rate My University: reviews reflect the opinions of individual students.
+          {SITE_NAME}: reviews reflect the opinions of individual students.
         </footer>
       </body>
     </html>

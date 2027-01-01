@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const metadata = { title: "Page Not Found" };
+
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-md px-4 py-24 text-center sm:px-6">

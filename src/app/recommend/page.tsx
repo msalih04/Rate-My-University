@@ -1,6 +1,6 @@
 import { RecommendChat } from "./RecommendChat";
 
-export const metadata = { title: "Compass | Rate My University" };
+export const metadata = { title: "Compass" };
 
 export default function RecommendPage() {
   return (

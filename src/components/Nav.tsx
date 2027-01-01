@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SITE_NAME } from "@/lib/site";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AccountMenu } from "@/components/AccountMenu";
@@ -13,10 +14,10 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-20 border-b border-border-c bg-[var(--background)]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
-        <Link href="/" aria-label="Rate My University home" className="flex shrink-0 items-center gap-2.5">
+        <Link href="/" aria-label={`${SITE_NAME} home`} className="flex shrink-0 items-center gap-2.5">
           <Logo />
-          <span className="hidden font-serif text-lg text-ink sm:inline">
-            Rate My <em className="text-brand italic">University</em>
+          <span className="hidden font-serif text-base text-ink min-[480px]:inline sm:text-lg">
+            Uof<em className="text-brand italic">Search</em>
           </span>
         </Link>
         <nav className="flex items-center gap-1 whitespace-nowrap text-xs font-medium sm:gap-2 sm:text-sm">

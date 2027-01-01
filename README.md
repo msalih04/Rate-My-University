@@ -1,4 +1,4 @@
-# Rate My University
+# UofSearch
 
 Helps high school students compare Ontario universities. Read and write student reviews, or tell Compass,
 the AI guide, what you're looking for and get a ranked list of schools that fit.

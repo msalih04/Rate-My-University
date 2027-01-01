@@ -5,6 +5,7 @@ import {
   CognitoUserAttribute,
   CognitoUserSession,
 } from "amazon-cognito-identity-js";
+import { SITE_NAME } from "@/lib/site";
 
 // The library defaults to localStorage, where any script could read the tokens. The server keeps
 // them in httpOnly cookies, so here they only need to last through signing in.
@@ -152,7 +153,7 @@ export function beginMfaSetup(user: CognitoUser): Promise<string> {
 
 // Every sign-in before setup is finished makes a new QR code, so an entry from an earlier try never works.
 const WRONG_SETUP_CODE =
-  "That code doesn't match this QR code. If your app has a Rate My University entry from an earlier try, delete it, scan the QR code above, and enter the new code.";
+  `That code doesn't match this QR code. If your app has a ${SITE_NAME} entry from an earlier try, delete it, scan the QR code above, and enter the new code.`;
 
 /** Confirms first-time TOTP enrollment with a code from the authenticator app. */
 export function confirmMfaSetup(user: CognitoUser, totpCode: string): Promise<CognitoUserSession> {
@@ -182,6 +183,5 @@ export function submitMfaCode(user: CognitoUser, code: string): Promise<CognitoU
 }
 
 export function totpAuthUri(email: string, secret: string): string {
-  const issuer = "Rate My University";
-  return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(email)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
+  return `otpauth://totp/${encodeURIComponent(SITE_NAME)}:${encodeURIComponent(email)}?secret=${secret}&issuer=${encodeURIComponent(SITE_NAME)}`;
 }
