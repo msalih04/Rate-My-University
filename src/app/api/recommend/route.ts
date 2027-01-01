@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getRecommendationResult } from "@/lib/getRankedMatches";
 import { PreferencesSchema } from "@/lib/preferences";
-import { checkChatRate, getClientIp } from "@/lib/rateLimit";
+import { checkRate, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
-  if (!checkChatRate(`recommend:${getClientIp(request)}`)) {
+  const ip = getClientIp(request);
+  if (!(await checkRate("recommend", ip))) {
     return NextResponse.json({ error: "Too many requests. Please try again in a few minutes." }, { status: 429 });
   }
 
@@ -13,5 +14,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid preferences." }, { status: 400 });
   }
 
-  return NextResponse.json(await getRecommendationResult(preferences.data));
+  return NextResponse.json(await getRecommendationResult(preferences.data, await checkRate("ai", ip)));
 }

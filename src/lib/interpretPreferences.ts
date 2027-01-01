@@ -139,9 +139,10 @@ export type ChatTurn = { role: "user" | "assistant"; text: string };
 export async function interpretPreferencesFromChat(
   history: ChatTurn[],
   current: Preferences = NEUTRAL_PREFERENCES,
+  useAi = true,
 ): Promise<InterpretedPreferences> {
   const latest = history.findLast((m) => m.role === "user")?.text ?? "";
-  const client = getGeminiClient();
+  const client = useAi ? getGeminiClient() : null;
   if (!client) return updateFromKeywords(latest, current);
 
   try {

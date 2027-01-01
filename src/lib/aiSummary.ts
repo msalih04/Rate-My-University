@@ -35,8 +35,9 @@ function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
 export async function generateRecommendationSummary(
   top: MatchResult[],
   prefs: Preferences,
+  useAi = true,
 ): Promise<string> {
-  const client = getGeminiClient();
+  const client = useAi ? getGeminiClient() : null;
   if (!client) return fallbackSummary(top, prefs);
 
   try {

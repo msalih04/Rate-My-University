@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { interpretPreferencesFromChat, type ChatTurn } from "@/lib/interpretPreferences";
 import { NEUTRAL_PREFERENCES, PreferencesSchema } from "@/lib/preferences";
-import { checkChatRate, getClientIp } from "@/lib/rateLimit";
+import { checkRate, getClientIp } from "@/lib/rateLimit";
 
 const MAX_MESSAGES = 100;
 
@@ -16,14 +16,16 @@ function isValidHistory(body: unknown): body is ChatTurn[] {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  if (!checkChatRate(ip)) {
+  if (!(await checkRate("chat", ip))) {
     return NextResponse.json({ error: "Too many messages. Please slow down and try again shortly." }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null);
   const { messages, preferences: known = NEUTRAL_PREFERENCES } = (body ?? {}) as Record<string, unknown>;
   if (!isValidHistory(messages)) {
-    return NextResponse.json({ error: "Invalid message history." }, { status: 400 });
+    // Temporary: shows how many addresses the hosting adds, to confirm PROXIES_AFTER_VISITOR in rateLimit.ts.
+    const hops = request.headers.get("x-forwarded-for")?.split(",").length ?? 0;
+    return NextResponse.json({ error: "Invalid message history." }, { status: 400, headers: { "X-Hops": String(hops) } });
   }
   if (messages[messages.length - 1].role !== "user") {
     return NextResponse.json({ error: "The last message must be from the user." }, { status: 400 });
@@ -34,6 +36,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid preferences." }, { status: 400 });
   }
 
-  const { preferences, reply } = await interpretPreferencesFromChat(messages, current.data);
+  const { preferences, reply } = await interpretPreferencesFromChat(messages, current.data, await checkRate("ai", ip));
   return NextResponse.json({ reply, understood: preferences });
 }

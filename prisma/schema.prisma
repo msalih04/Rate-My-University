@@ -81,3 +81,12 @@ model Review {
   @@index([programId])
   @@index([userId])
 }
+
+// How often a visitor used something in one time window. Old rows are deleted as new visitors arrive.
+model RateLimit {
+  key       String   @id // what's limited, a hash of the visitor's address, and the window
+  count     Int      @default(1)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
