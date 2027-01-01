@@ -475,7 +475,7 @@ const universities: UniversitySeed[] = [
       {
         slug: "architectural-science",
         name: "Architectural Science",
-        category: "ENGINEERING",
+        category: "ARTS_HUMANITIES",
         hasCoop: true,
         description:
           "A highly regarded, accredited architectural science program combining design studio work with technical building science.",
