@@ -16,8 +16,8 @@ AWS Console → Cognito → **Create user pool**
 - **App client**: Create a **public client** (no client secret — this app calls Cognito directly from the browser)
 
 Then, under **Authentication methods** → **Password policy**, prevent the use of previous passwords (up
-to 24). Cognito does this check itself, because the app never sees or stores passwords. It needs the
-Essentials or Plus feature plan.
+to 24). Cognito does this check itself, because the app never stores passwords. It needs the Essentials
+or Plus feature plan. The reset page refuses the current password even without this setting.
 
 Note down:
 
