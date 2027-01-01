@@ -204,7 +204,7 @@ export function SignInFlow({ next }: { next: string }) {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? "Verifying..." : "Confirm & sign in"}
         </button>
@@ -239,7 +239,7 @@ export function SignInFlow({ next }: { next: string }) {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? "Verifying..." : "Verify & sign in"}
         </button>
@@ -285,7 +285,7 @@ export function SignInFlow({ next }: { next: string }) {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? "Verifying..." : "Verify & sign in"}
         </button>
@@ -344,7 +344,7 @@ export function SignInFlow({ next }: { next: string }) {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {submitting ? "Signing in..." : "Sign in"}
       </button>

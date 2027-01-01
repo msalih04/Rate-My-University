@@ -16,7 +16,7 @@ type Step = "request" | "verify-email" | "confirm";
 const INPUT_CLASS =
   "w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none";
 const BUTTON_CLASS =
-  "w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50";
+  "w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50";
 
 export function ResetPasswordFlow() {
   const router = useRouter();

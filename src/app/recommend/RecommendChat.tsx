@@ -395,7 +395,7 @@ function Compass({ initial }: { initial: Saved }) {
                   </div>
                 ) : (
                   <div key={i} className="flex justify-end">
-                    <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-3xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
+                    <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-3xl bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand">{m.text}</div>
                   </div>
                 ),
               )}
@@ -423,7 +423,7 @@ function Compass({ initial }: { initial: Saved }) {
             <button
               type="submit"
               disabled={!freeText.trim() || chatLoading}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               Send
             </button>
@@ -434,7 +434,7 @@ function Compass({ initial }: { initial: Saved }) {
               <button
                 onClick={() => fetchMatches(prefs)}
                 disabled={loading || chatLoading || !hasFullPrefs}
-                className="rounded-full border-2 border-brand px-5 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white disabled:opacity-40"
+                className="rounded-full border-2 border-brand px-5 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-on-brand disabled:opacity-40"
               >
                 Show my matches
               </button>
@@ -453,7 +453,7 @@ function Compass({ initial }: { initial: Saved }) {
               </div>
             ) : (
               <div key={i} className="flex justify-end">
-                <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-3xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{m.text}</div>
+                <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-3xl bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand">{m.text}</div>
               </div>
             ),
           )}
@@ -475,7 +475,7 @@ function Compass({ initial }: { initial: Saved }) {
                 <button
                   key={opt.value}
                   onClick={() => handleAnswer(opt)}
-                  className="rounded-full border-2 border-brand px-4 py-2 text-sm font-medium text-brand transition-colors hover:bg-brand hover:text-white"
+                  className="rounded-full border-2 border-brand px-4 py-2 text-sm font-medium text-brand transition-colors hover:bg-brand hover:text-on-brand"
                 >
                   {opt.label}
                 </button>
@@ -494,7 +494,7 @@ function Compass({ initial }: { initial: Saved }) {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => fetchMatches(prefs)}
-              className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90"
             >
               Try again
             </button>

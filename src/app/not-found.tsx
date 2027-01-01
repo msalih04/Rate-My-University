@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="mt-3 text-muted">That link doesn&apos;t match a school or page here.</p>
       <Link
         href="/universities"
-        className="mt-6 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        className="mt-6 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90"
       >
         Browse all schools
       </Link>

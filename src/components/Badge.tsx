@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 const VARIANTS = {
   teal: "bg-teal-light text-teal-dark",
-  brand: "bg-brand text-white",
+  brand: "bg-brand text-on-brand",
   "brand-soft": "bg-brand-light text-brand-dark",
   dark: "bg-white/10 text-white",
   outline: "border border-border-c text-ink",
