@@ -163,7 +163,7 @@ export function SignInFlow({ next }: { next: string }) {
         )}
         {secret ? (
           <p className="text-center text-xs text-muted">
-            Can&apos;t scan? Enter this code manually: <span className="font-mono text-ink">{secret}</span>
+            Can&apos;t scan? Enter this code manually: <span className="break-all font-mono text-ink">{secret}</span>
           </p>
         ) : null}
         <div>
