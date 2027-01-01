@@ -3,7 +3,7 @@
 Helps high school students compare Ontario universities. Read and write student reviews, or tell Compass,
 the AI guide, what you're looking for and get a ranked list of schools that fit.
 
-**Try it:** https://main.d3loai7cua8o3i.amplifyapp.com
+**Try it:** https://www.uofsearch.com
 
 ![Home page](docs/home.png)
 

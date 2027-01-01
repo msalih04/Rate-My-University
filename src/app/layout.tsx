@@ -23,6 +23,8 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  // "./" means the current page, so copies on other addresses all point here.
+  alternates: { canonical: "./" },
   openGraph: { siteName: SITE_NAME, type: "website" },
   title: { default: `${SITE_NAME} | Find the Ontario university that fits you`, template: `%s | ${SITE_NAME}` },
   description: "Ratings, reviews, and Compass, an AI recommender, for popular Ontario universities and their programs.",
