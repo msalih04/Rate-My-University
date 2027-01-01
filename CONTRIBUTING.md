@@ -1,4 +1,4 @@
-# Contributing
+# Contributing to UofSearch
 
 Thanks for helping! You need [Node.js 22](https://nodejs.org) and [Git](https://git-scm.com). You don't
 need any keys, passwords, or accounts to run the site.

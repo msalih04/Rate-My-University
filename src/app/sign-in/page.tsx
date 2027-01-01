@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 import { SignInFlow } from "./SignInFlow";
 
-export const metadata = { title: "Sign In | Rate My University" };
+export const metadata = { title: "Sign In" };
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;

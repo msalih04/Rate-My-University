@@ -1,7 +1,7 @@
 import { isCognitoConfigured } from "@/lib/session";
 import { ResetPasswordFlow } from "./ResetPasswordFlow";
 
-export const metadata = { title: "Reset Password | Rate My University" };
+export const metadata = { title: "Reset Password" };
 
 export default function ResetPasswordPage() {
   return (

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/universities/[slu
     select: { name: true, description: true, university: { select: { shortName: true } } },
   });
   return {
-    title: `${program ? `${program.name} at ${program.university.shortName}` : "Not found"} | Rate My University`,
+    title: program ? `${program.name} at ${program.university.shortName}` : "Not found",
     description: program?.description,
   };
 }

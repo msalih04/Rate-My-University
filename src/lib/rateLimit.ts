@@ -21,7 +21,7 @@ const LIMITS = {
 
 /**
  * Visitors can put anything at the start of x-forwarded-for, but the hosting adds the real address near
- * the end. This is how many of the hosting's own addresses come after it.
+ * the end. This is how many of the hosting's own addresses come after it, measured on Amplify.
  */
 const PROXIES_AFTER_VISITOR = 1;
 
