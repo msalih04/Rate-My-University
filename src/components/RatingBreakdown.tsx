@@ -11,7 +11,7 @@ export function RatingBreakdownCard({
   return (
     <div className="rounded-2xl border border-border-c bg-card p-5">
       <div className="flex items-center justify-between mb-2">
-        <h3 className="font-serif text-lg text-ink">Rating breakdown</h3>
+        <h2 className="font-serif text-lg text-ink">Rating breakdown</h2>
         <span className="text-xs text-muted">
           {breakdown.count} review{breakdown.count === 1 ? "" : "s"}
         </span>

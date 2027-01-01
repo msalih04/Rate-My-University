@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ProgressRing } from "@/components/ProgressRing";
 import { NEUTRAL_PREFERENCES } from "@/lib/preferences";
 import type { Preferences } from "@/lib/recommend";
+import { useHydrated } from "@/lib/useHydrated";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES } from "@/lib/categories";
 
 type Option = { label: string; value: string };
@@ -207,11 +208,7 @@ function MatchCard({ match, rank }: { match: Match; rank: number }) {
 
 /** Answers survive opening a school and coming back. They're only readable in the browser, so they load after hydration. */
 export function RecommendChat() {
-  const inBrowser = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const inBrowser = useHydrated();
   return <Compass key={String(inBrowser)} initial={inBrowser ? loadSaved() : FRESH} />;
 }
 

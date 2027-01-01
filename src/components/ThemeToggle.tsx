@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -14,6 +14,16 @@ function isDarkNow() {
 
 export function ThemeToggle() {
   const isDark = useSyncExternalStore(subscribe, isDarkNow, () => false);
+
+  // React resets <html> attributes when it rebuilds the page after a 404, which drops the saved theme.
+  useLayoutEffect(() => {
+    try {
+      const saved = localStorage.getItem("rmu-theme");
+      if (saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
+    } catch {
+      // Storage can be blocked, in which case there's no saved theme to restore.
+    }
+  }, []);
 
   function toggle() {
     const next = !isDark;

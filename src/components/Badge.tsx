@@ -18,7 +18,7 @@ export function Badge({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${VARIANTS[variant]} ${className}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${VARIANTS[variant]} ${className}`}>
       {children}
     </span>
   );

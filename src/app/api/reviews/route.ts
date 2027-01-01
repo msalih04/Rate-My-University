@@ -13,6 +13,9 @@ const RATING_KEYS = [
   "valueRating",
 ] as const;
 
+/** Drops spaces and characters that show up as nothing, which could otherwise post a blank review. */
+const visible = (text: string) => text.replace(/[\s\p{Cf}\u2800\u3164]/gu, "");
+
 const TOO_MANY = "You're submitting reviews too quickly. Please try again later.";
 const ALREADY_REVIEWED = "You've already reviewed this recently. Thanks for your input!";
 
@@ -43,7 +46,7 @@ export async function POST(request: Request) {
   if (typeof universityId !== "string" || !universityId) {
     return NextResponse.json({ error: "universityId is required." }, { status: 400 });
   }
-  if (typeof comment !== "string" || comment.trim().length < 10) {
+  if (typeof comment !== "string" || comment.trim().length < 10 || visible(comment).length < 5) {
     return NextResponse.json({ error: "Review comment must be at least 10 characters." }, { status: 400 });
   }
   if (typeof studentStatus !== "string" || !(STUDENT_STATUSES as readonly string[]).includes(studentStatus)) {
@@ -89,8 +92,8 @@ export async function POST(request: Request) {
     targetType: validProgramId ? "PROGRAM" : "UNIVERSITY",
     userId: sessionUserId,
     studentStatus,
-    authorName: typeof authorName === "string" && authorName.trim() ? authorName.trim().slice(0, 60) : "Anonymous",
-    comment: comment.trim().slice(0, 2000),
+    authorName: typeof authorName === "string" && visible(authorName) ? authorName.trim().slice(0, 60) : "Anonymous",
+    comment: comment.trim().replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").slice(0, 2000),
     overallRating: ratings.overallRating,
     academicsRating: ratings.academicsRating,
     campusLifeRating: ratings.campusLifeRating,

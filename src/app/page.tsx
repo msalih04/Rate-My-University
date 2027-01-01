@@ -54,7 +54,7 @@ export default async function HomePage() {
           </div>
           <div>
             <p className="font-serif text-3xl text-ink">{programCount}</p>
-            <p className="mt-1 text-xs text-muted">programs reviewed</p>
+            <p className="mt-1 text-xs text-muted">programs</p>
           </div>
           <div>
             <p className="font-serif text-3xl text-ink">{reviewCount}</p>

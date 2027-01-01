@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { UniversityListRow } from "@/components/UniversityListRow";
 import { SETTINGS } from "@/lib/categories";
 
@@ -22,17 +23,35 @@ export type UniversityListItem = {
 
 const SETTING_FILTERS = ["All settings", ...SETTINGS] as const;
 
-/** Lowercases and drops apostrophes, so "queens" finds "Queen's". */
+/** So "queens" finds "Queen's" and "arts and science" finds "Arts & Science". */
 function normalize(text: string) {
-  return text.toLowerCase().replace(/['\u2018\u2019]/g, "");
+  return text
+    .toLowerCase()
+    .replace(/['\u2018\u2019]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function UniversitySearch({ universities }: { universities: UniversityListItem[] }) {
-  const [query, setQuery] = useState("");
-  const [settingFilter, setSettingFilter] = useState<(typeof SETTING_FILTERS)[number]>("All settings");
+  const params = useSearchParams();
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const [settingFilter, setSettingFilter] = useState(
+    SETTING_FILTERS.find((s) => s === params.get("setting")) ?? "All settings",
+  );
+
+  // Kept in the address, so coming back from a school restores the same list.
+  function search(nextQuery: string, nextSetting: typeof settingFilter) {
+    setQuery(nextQuery);
+    setSettingFilter(nextSetting);
+    const next = new URLSearchParams();
+    if (nextQuery) next.set("q", nextQuery);
+    if (nextSetting !== "All settings") next.set("setting", nextSetting);
+    window.history.replaceState(null, "", next.size ? `?${next}` : window.location.pathname);
+  }
 
   const filtered = useMemo(() => {
-    const q = normalize(query.trim());
+    const q = normalize(query);
     return universities
       .filter((u) => settingFilter === "All settings" || u.setting === settingFilter)
       .map((u) => ({
@@ -53,8 +72,12 @@ export function UniversitySearch({ universities }: { universities: UniversityLis
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">🔍</span>
         <input
           aria-label="Search universities"
+          // Picks up anything typed before the page finished loading.
+          ref={(input) => {
+            if (input?.value && !query) search(input.value, settingFilter);
+          }}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => search(e.target.value, settingFilter)}
           placeholder="Search by name, city, or program..."
           className="w-full rounded-xl border border-border-c bg-card py-3 pl-11 pr-4 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
         />
@@ -64,7 +87,7 @@ export function UniversitySearch({ universities }: { universities: UniversityLis
         {SETTING_FILTERS.map((s) => (
           <button
             key={s}
-            onClick={() => setSettingFilter(s)}
+            onClick={() => search(query, s)}
             aria-pressed={settingFilter === s}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               settingFilter === s

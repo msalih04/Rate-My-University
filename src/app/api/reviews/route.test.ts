@@ -78,6 +78,13 @@ describe("POST /api/reviews", () => {
     expect(await prisma.review.findMany()).toMatchObject([{ userId: "alice", targetType: "UNIVERSITY" }]);
   });
 
+  it("tidies what people type", async () => {
+    await post({ authorName: "\u3164", comment: `  First line.${"\n".repeat(50)}Last line.  ` });
+    expect(await prisma.review.findMany()).toMatchObject([
+      { authorName: "Anonymous", comment: "First line.\n\nLast line." },
+    ]);
+  });
+
   it("requires signing in when accounts are configured", async () => {
     session.userId = null;
     expect((await post()).status).toBe(401);
@@ -94,6 +101,7 @@ describe("POST /api/reviews", () => {
     ["a rating above 5", { overallRating: 6 }],
     ["a missing rating", { valueRating: undefined }],
     ["a short comment", { comment: "too short" }],
+    ["a comment of invisible characters", { comment: "\u200b\u2800\u3164".repeat(10) }],
     ["an unknown student status", { studentStatus: "x".repeat(10_000) }],
   ])("rejects %s", async (_, overrides) => {
     expect((await post(overrides)).status).toBe(400);

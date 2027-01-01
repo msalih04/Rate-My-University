@@ -1,7 +1,7 @@
 export function StarRating({ value, size = "text-base" }: { value: number; size?: string }) {
   const rounded = Math.round(value * 2) / 2;
   return (
-    <span className={`inline-flex items-center gap-0.5 ${size}`} aria-label={`${value} out of 5 stars`}>
+    <span role="img" className={`inline-flex items-center gap-0.5 ${size}`} aria-label={`${value} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((n) => {
         const fillPct = Math.max(0, Math.min(1, rounded - (n - 1))) * 100;
         return (
@@ -21,13 +21,15 @@ export function StarRatingInput({
   value,
   onChange,
   size = "text-xl",
+  label,
 }: {
   value: number;
   onChange: (next: number) => void;
   size?: string;
+  label: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-1 ${size}`}>
+    <span role="group" aria-label={label} className={`inline-flex items-center ${size}`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -35,7 +37,7 @@ export function StarRatingInput({
           onClick={() => onChange(n)}
           aria-label={`Rate ${n} out of 5`}
           aria-pressed={n === value}
-          className={`leading-none transition-colors ${n <= value ? "text-brand" : "text-muted/40 hover:text-brand/40"}`}
+          className={`p-1.5 leading-none transition-colors ${n <= value ? "text-brand" : "text-muted/40 hover:text-brand/40"}`}
         >
           ★
         </button>

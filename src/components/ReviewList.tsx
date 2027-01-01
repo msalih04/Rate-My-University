@@ -30,13 +30,15 @@ export function ReviewList({ reviews }: { reviews: ReviewItem[] }) {
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-sm text-ink">{r.authorName}</span>
+              <span dir="auto" className="font-medium text-sm text-ink">
+                {r.authorName}
+              </span>
               <Badge variant="outline">{r.studentStatus}</Badge>
               {r.programName ? <Badge variant="brand-soft">{r.programName}</Badge> : null}
             </div>
             <StarRating value={r.overallRating} size="text-sm" />
           </div>
-          <p className="mt-3 whitespace-pre-line text-sm text-ink/80">{r.comment}</p>
+          <p dir="auto" className="mt-3 whitespace-pre-line text-sm text-ink/80">{r.comment}</p>
           <p className="mt-2 text-xs text-muted">
             {r.createdAt.toLocaleDateString("en-CA", {
               year: "numeric",
