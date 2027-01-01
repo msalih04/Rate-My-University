@@ -137,12 +137,19 @@ export function beginMfaSetup(user: CognitoUser): Promise<string> {
   });
 }
 
+// Every sign-in before setup is finished makes a new QR code, so an entry from an earlier try never works.
+const WRONG_SETUP_CODE =
+  "That code doesn't match this QR code. If your app has a Rate My University entry from an earlier try, delete it, scan the QR code above, and enter the new code.";
+
 /** Confirms first-time TOTP enrollment with a code from the authenticator app. */
 export function confirmMfaSetup(user: CognitoUser, totpCode: string): Promise<CognitoUserSession> {
   return new Promise((resolve, reject) => {
     user.verifySoftwareToken(totpCode, "Authenticator App", {
       onSuccess: (session) => resolve(session),
-      onFailure: (err) => reject(err),
+      onFailure: (err) => {
+        const wrongCode = err.name === "EnableSoftwareTokenMFAException" || err.name === "CodeMismatchException";
+        reject(wrongCode ? new Error(WRONG_SETUP_CODE) : err);
+      },
     });
   });
 }
