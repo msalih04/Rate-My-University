@@ -45,6 +45,8 @@ export type MatchResult = {
   matchedProgram: ProgramForMatch | null;
   reasons: string[];
   caveat: string | null;
+  /** Set when tuition matters to the student and this school costs more than most. */
+  costNote: string | null;
 };
 
 const SIZE_ORDER: Record<string, number> = { Small: 0, Medium: 1, Large: 2 };
@@ -192,6 +194,10 @@ function scoreUniversity(
     matchedProgram,
     reasons: reasons.slice(0, 5),
     caveat,
+    costNote:
+      prefs.affordabilityImportance >= 4 && uni.avgTuitionCAD > median
+        ? `Tuition is higher than at most schools here (~$${uni.avgTuitionCAD.toLocaleString("en-CA")} CAD/yr).`
+        : null,
   };
 }
 

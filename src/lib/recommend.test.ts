@@ -84,6 +84,16 @@ describe("rankUniversities", () => {
     expect(affordable.sort()).toEqual(["T5000", "T9000"]);
   });
 
+  it("points out high tuition only when cost matters to the student", () => {
+    const schools = [5000, 9000, 30000].map((t) => school(`T${t}`, { avgTuitionCAD: t }));
+    const noted = (affordabilityImportance: number) =>
+      rankUniversities(schools, { ...neutral, affordabilityImportance })
+        .filter((m) => m.costNote)
+        .map((m) => m.university.shortName);
+    expect(noted(5)).toEqual(["T30000"]);
+    expect(noted(3)).toEqual([]);
+  });
+
   it("picks the school's best-rated program in the chosen field", () => {
     const uni = school("A", {
       programs: [program({ id: "low", overallRating: 2 }), program({ id: "high", overallRating: 5 })],
