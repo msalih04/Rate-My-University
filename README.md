@@ -1,52 +1,76 @@
 # Rate My University
 
-A "Rate My Professor" style app for Ontario universities and their programs, with Compass, an AI
-recommender that matches students to schools.
+Helps high school students compare Ontario universities. Read and write student reviews, or tell Compass,
+the AI guide, what you're looking for and get a ranked list of schools that fit.
 
-**Live site:** https://main.d3loai7cua8o3i.amplifyapp.com
+**Try it:** https://main.d3loai7cua8o3i.amplifyapp.com
 
-Covers 7 schools and 70 programs: Waterloo, Toronto, McMaster, Guelph, Toronto Metropolitan (TMU),
-Queen's, and Wilfrid Laurier. The starting reviews are sample data written for this project, and the
-tuition and enrolment figures are approximate.
+![Home page](docs/home.png)
 
-## Features
+## What you can do
 
-- **Ratings and reviews** for whole universities or specific programs, scored on Overall, Academics,
-  Campus Life, Career Support, and Value for Money.
-- **Compass** (`/recommend`): answer seven quick questions or describe what you want in your own
-  words. Gemini turns the conversation into structured preferences, a weighted scoring function ranks
-  every school out of 100, and Gemini writes a short summary of the results. The ranking itself is
-  plain code, so every score can be explained.
-- **Accounts** through AWS Cognito, with authenticator app (TOTP) support. Signing in is required to
-  post a review when Cognito is configured.
-- **Optional integrations.** Without a Gemini key, Compass falls back to keyword matching and a
-  templated summary. Without Cognito, reviews are open and anonymous.
+- **Browse** 7 universities and 70 programs, and search by school, city, or program.
+- **Read and write reviews**, with separate ratings for academics, campus life, career support, and value.
+- **Find your match with Compass.** Chat in your own words or answer seven quick questions.
+- **Sign in securely**, with a verified email and a code from an authenticator app.
 
-## Stack
-
-| Layer | Tools |
+| Compass results | School page in dark mode |
 | --- | --- |
-| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Data | Prisma 7, SQLite locally, Turso (libSQL) in production |
-| AI | Google Gemini (`gemini-3.5-flash-lite`), Zod for validating its output |
-| Auth | AWS Cognito, JWTs verified on the server, sessions in httpOnly cookies |
-| Hosting | AWS Amplify, which deploys on every push to `main` |
-| Tests and CI | Vitest, run by GitHub Actions with migrations, type check, lint, and build |
+| ![Compass results](docs/compass.png) | ![School page](docs/school.png) |
 
-## Getting started
+The schools are Waterloo, Toronto, McMaster, Guelph, Toronto Metropolitan (TMU), Queen's, and Wilfrid
+Laurier. The first 82 reviews are sample data written for this project, and tuition and enrolment figures
+are approximate.
+
+## How Compass works
+
+1. **The AI listens.** Google Gemini turns what a student types into a set of preferences, like "nursing,
+   big city, co-op matters a lot". The app checks that answer before using it.
+2. **Plain code ranks the schools.** Each school gets points for program, city, size, co-op, research, social
+   life, and tuition, weighted by what the student cares about. The AI never picks the winner, so every
+   score can be explained and tested.
+3. **The AI explains the result** in a few sentences, using only the facts it's given.
+
+If the AI is down or over its limit, Compass switches to keyword matching, so it always works.
+
+## Keeping it safe
+
+- **Accounts** use AWS Cognito, so the app never stores passwords. Two-factor sign-in is required, and old
+  passwords can't be reused.
+- **Sessions** are kept in cookies that scripts on the page can't read, and the server checks them on every
+  request that needs an account.
+- **Limits** on reviews and AI messages are counted in the database, so they can't be reset by switching
+  servers.
+- **Every change** goes through a pull request and has to pass more than 80 automated tests, a type check,
+  and a full build.
+
+## Built with
+
+| Part | Tools |
+| --- | --- |
+| Website | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Data | Prisma 7 with SQLite locally and Turso in production |
+| AI | Google Gemini, with Zod checking its answers |
+| Accounts | AWS Cognito |
+| Hosting | AWS Amplify, which updates the site whenever `main` changes |
+| Testing | Vitest and GitHub Actions |
+
+## Run it yourself
+
+You need [Node.js 22](https://nodejs.org). No keys or accounts are required.
 
 ```bash
+git clone https://github.com/msalih04/Rate-My-University.git
+cd Rate-My-University
 cp .env.example .env
-npm install
-npx prisma migrate deploy   # creates dev.db
-npx prisma db seed          # deletes existing data, then adds the schools, programs, and sample reviews
+npm ci
+npx prisma migrate deploy   # creates the database
+npx prisma db seed          # deletes existing data, then adds the schools and sample reviews
 npm run dev
 ```
 
-Then open http://localhost:3000. Copy `.env` first, because `npm install` needs `DATABASE_URL`.
-
-Run `npm test` for the automated tests. They need no keys or accounts, and use their own temporary
-database.
+Then open http://localhost:3000. Without keys, Compass uses keyword matching and anyone can post a review
+without an account. Run `npm test` for the automated tests.
 
 Want to help? See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
@@ -76,9 +100,10 @@ database has data.
 
 ## Project structure
 
-- `prisma/schema.prisma`: the `University`, `Program`, `User`, and `Review` models
+- `prisma/schema.prisma`: the database tables
 - `src/app`: pages, plus the API routes under `src/app/api`
 - `src/lib/recommend.ts`: the scoring engine
 - `src/lib/interpretPreferences.ts`: turns chat messages into preferences
 - `src/lib/session.ts`: session verification and renewal
+- `src/lib/rateLimit.ts`: limits on reviews and AI messages
 - `src/lib/ratings.ts`: averages reviews into rating breakdowns
