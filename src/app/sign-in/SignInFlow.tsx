@@ -45,6 +45,7 @@ export function SignInFlow({ next }: { next: string }) {
   // Cognito codes work once, so if only our own server call fails, retry that and not the code.
   const [cognitoSession, setCognitoSession] = useState<CognitoUserSession | null>(null);
   const [resent, setResent] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +62,14 @@ export function SignInFlow({ next }: { next: string }) {
     };
   }, [step, secret, email]);
 
+  async function copySecret() {
+    // Copying can be blocked by the browser. The key is on screen to copy by hand either way.
+    await navigator.clipboard?.writeText(secret ?? "").then(
+      () => setCopied(true),
+      () => {},
+    );
+  }
+
   function startOver() {
     setStep("credentials");
     setPassword("");
@@ -70,6 +79,7 @@ export function SignInFlow({ next }: { next: string }) {
     setSecret(null);
     setQrDataUrl(null);
     setResent(false);
+    setCopied(false);
     setError(null);
   }
 
@@ -162,9 +172,17 @@ export function SignInFlow({ next }: { next: string }) {
           <div className="mx-auto h-48 w-48 animate-pulse rounded-lg bg-card-muted" />
         )}
         {secret ? (
-          <p className="text-center text-xs text-muted">
-            Can&apos;t scan? Enter this code manually: <span className="break-all font-mono text-ink">{secret}</span>
-          </p>
+          <div className="rounded-lg bg-card-muted p-3 text-xs text-muted">
+            <p className="font-medium text-ink">Save this backup key</p>
+            <p className="mt-1">
+              Keep it somewhere private, like a password manager. If you lose your phone, it&apos;s how you get back in. It also
+              works if you can&apos;t scan the QR code.
+            </p>
+            <p className="mt-2 break-all font-mono text-ink">{secret}</p>
+            <button type="button" onClick={copySecret} className="mt-2 font-medium text-brand-dark hover:underline">
+              {copied ? "Copied" : "Copy key"}
+            </button>
+          </div>
         ) : null}
         <div>
           <label htmlFor="totp-setup-code" className="block text-sm text-ink/70 mb-1.5">Enter the 6-digit code from your app</label>
@@ -228,6 +246,14 @@ export function SignInFlow({ next }: { next: string }) {
         <button type="button" onClick={startOver} className="w-full text-sm text-muted hover:text-ink">
           Start over
         </button>
+        <details className="text-sm text-muted">
+          <summary className="cursor-pointer hover:text-ink">Lost your phone?</summary>
+          <p className="mt-2">
+            In an authenticator app on another device, add an account by entering a setup key, and use the backup key you saved
+            when you turned on two-factor. It will show the same codes as your old phone. Without that key, only the
+            site&apos;s owner can reset two-factor for you.
+          </p>
+        </details>
       </form>
     );
   }
