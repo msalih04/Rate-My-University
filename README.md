@@ -31,7 +31,7 @@ tuition and enrolment figures are approximate.
 | AI | Google Gemini (`gemini-3.5-flash-lite`), Zod for validating its output |
 | Auth | AWS Cognito, JWTs verified on the server, sessions in httpOnly cookies |
 | Hosting | AWS Amplify, which deploys on every push to `main` |
-| CI | GitHub Actions: migrations, seed, type check, lint, build |
+| Tests and CI | Vitest, run by GitHub Actions with migrations, type check, lint, and build |
 
 ## Getting started
 
@@ -44,6 +44,9 @@ npm run dev
 ```
 
 Then open http://localhost:3000. Copy `.env` first, because `npm install` needs `DATABASE_URL`.
+
+Run `npm test` for the automated tests. They need no keys or accounts, and use their own temporary
+database.
 
 ## Environment variables
 
