@@ -48,6 +48,8 @@ Then open http://localhost:3000. Copy `.env` first, because `npm install` needs 
 Run `npm test` for the automated tests. They need no keys or accounts, and use their own temporary
 database.
 
+Want to help? See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
 ## Environment variables
 
 | Variable | Required | Purpose |
