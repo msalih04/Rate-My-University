@@ -35,7 +35,7 @@ export default async function HomePage() {
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link
             href="/recommend"
-            className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90"
           >
             Find my match →
           </Link>

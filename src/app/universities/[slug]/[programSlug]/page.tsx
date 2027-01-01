@@ -70,13 +70,13 @@ export default async function ProgramPage({ params }: PageProps<"/universities/[
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm">
             <StarRating value={summary.count > 0 ? summary.overall : 0} />
             <span className="font-semibold">{summary.count > 0 ? summary.overall.toFixed(1) : "-"}</span>
-            <span className="text-white/50">
+            <span className="text-white/60">
               · {summary.count} review{summary.count === 1 ? "" : "s"}
             </span>
           </span>
           <a
             href="#write-review"
-            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90"
           >
             Write a review
           </a>

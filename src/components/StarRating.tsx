@@ -7,7 +7,7 @@ export function StarRating({ value, size = "text-base" }: { value: number; size?
         return (
           <span key={n} className="relative inline-block leading-none text-muted/40">
             ★
-            <span className="absolute inset-0 overflow-hidden text-brand" style={{ width: `${fillPct}%` }}>
+            <span className="absolute inset-0 overflow-hidden text-accent" style={{ width: `${fillPct}%` }}>
               ★
             </span>
           </span>
@@ -37,7 +37,7 @@ export function StarRatingInput({
           onClick={() => onChange(n)}
           aria-label={`Rate ${n} out of 5`}
           aria-pressed={n === value}
-          className={`p-1.5 leading-none transition-colors ${n <= value ? "text-brand" : "text-muted/40 hover:text-brand/40"}`}
+          className={`p-1.5 leading-none transition-colors ${n <= value ? "text-accent" : "text-muted/40 hover:text-accent/40"}`}
         >
           ★
         </button>

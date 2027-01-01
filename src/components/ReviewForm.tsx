@@ -114,7 +114,7 @@ export function ReviewForm({
         <div className="mt-4 flex items-center justify-center gap-3">
           <Link
             href={`/sign-in?next=${encodeURIComponent(pathname)}`}
-            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90"
           >
             Sign in
           </Link>
@@ -166,7 +166,7 @@ export function ReviewForm({
                 onClick={() => setStudentStatus(s)}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   studentStatus === s
-                    ? "border-brand bg-brand text-white"
+                    ? "border-brand bg-brand text-on-brand"
                     : "border-border-c bg-[var(--background)] text-ink hover:border-brand/40"
                 }`}
               >
@@ -221,7 +221,7 @@ export function ReviewForm({
       <button
         type="submit"
         disabled={!hydrated || submitting || refreshing}
-        className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {submitting || refreshing ? "Posting..." : "Post Review"}
       </button>

@@ -91,7 +91,7 @@ export function UniversitySearch({ universities }: { universities: UniversityLis
             aria-pressed={settingFilter === s}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               settingFilter === s
-                ? "border-brand bg-brand text-white"
+                ? "border-brand bg-brand text-on-brand"
                 : "border-border-c bg-card text-ink hover:border-brand/40"
             }`}
           >

@@ -13,9 +13,12 @@
   --color-navy: #101b2e;
   --color-navy-light: #1c2c46;
 
-  --color-brand: #e07b3c;
-  --color-brand-dark: #c96b2e;
+  /* Dark enough to read as text and behind white text. Accent is the brighter orange, for the logo and stars only. */
+  --color-brand: #b4500f;
+  --color-brand-dark: #a84a0c;
   --color-brand-light: #fbe3ce;
+  --color-on-brand: #ffffff;
+  --color-accent: #e07b3c;
 
   --color-teal: #14b8a6;
   --color-teal-light: #d3f5ef;
@@ -39,6 +42,8 @@
   --color-brand: #f0975a;
   --color-brand-dark: #e07b3c;
   --color-brand-light: #3a2416;
+  --color-on-brand: #101b2e;
+  --color-accent: #f0975a;
 
   --color-teal: #2dd4bf;
   --color-teal-light: #103c37;
@@ -62,6 +67,8 @@
   --color-brand: var(--color-brand);
   --color-brand-dark: var(--color-brand-dark);
   --color-brand-light: var(--color-brand-light);
+  --color-on-brand: var(--color-on-brand);
+  --color-accent: var(--color-accent);
 
   --color-teal: var(--color-teal);
   --color-teal-light: var(--color-teal-light);
