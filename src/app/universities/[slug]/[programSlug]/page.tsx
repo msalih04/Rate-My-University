@@ -14,10 +14,11 @@ export async function generateMetadata({ params }: PageProps<"/universities/[slu
   const { slug, programSlug } = await params;
   const program = await prisma.program.findFirst({
     where: { slug: programSlug, university: { slug } },
-    select: { name: true, university: { select: { shortName: true } } },
+    select: { name: true, description: true, university: { select: { shortName: true } } },
   });
   return {
     title: `${program ? `${program.name} at ${program.university.shortName}` : "Not found"} | Rate My University`,
+    description: program?.description,
   };
 }
 

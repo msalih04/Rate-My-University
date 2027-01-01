@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { signOutLocal } from "@/lib/cognitoClient";
 
 type MeResponse = {
   configured: boolean;
@@ -41,6 +40,8 @@ export function AccountMenu() {
   }
 
   async function handleSignOut() {
+    // Loaded on demand, so visitors don't download the Cognito library on every page.
+    const { signOutLocal } = await import("@/lib/cognitoClient");
     signOutLocal();
     await fetch("/api/auth/logout", { method: "POST" });
     // Intentional hard navigation (not router.push): forces this component

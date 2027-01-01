@@ -30,12 +30,6 @@ School size options: ${SIZE_CATEGORIES.join(", ")}, or NO_PREFERENCE if not ment
 
 For coopImportance, researchImportance, socialLifeImportance, and affordabilityImportance, infer a 1-5 importance score from context (1 = they said it doesn't matter, 3 = not mentioned or neutral, 5 = clearly a top priority). Use 3 for anything the student didn't actually signal.`;
 
-const SYSTEM_PROMPT = `You help Ontario high school students describe, in their own words, what they're looking for in a university. Read their free-text message and extract structured preferences.
-
-${PREFERENCE_FIELDS_PROMPT}
-
-Write "reply" as a short, friendly sentence or two reflecting back what you picked up, as if you're a helpful admissions counselor confirming you understood them.`;
-
 const CHAT_SYSTEM_PROMPT = `You are a friendly Ontario university admissions counselor having an ongoing back-and-forth chat with a high school student to understand what they're looking for. Read the full conversation history and extract the student's cumulative preferences from everything they've said so far. A later message can update or override an earlier one.
 
 ${PREFERENCE_FIELDS_PROMPT}
@@ -107,41 +101,10 @@ function heuristicParse(message: string): InterpretedPreferences {
 
 const PREFERENCES_JSON_SCHEMA = z.toJSONSchema(PreferencesSchema);
 
-export async function interpretPreferencesFromText(message: string): Promise<InterpretedPreferences> {
-  const client = getGeminiClient();
-  if (!client) return heuristicParse(message);
-
-  try {
-    const response = await withGeminiRetry(() =>
-      client.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: message.slice(0, 2000),
-        config: {
-          systemInstruction: SYSTEM_PROMPT,
-          responseMimeType: "application/json",
-          responseJsonSchema: PREFERENCES_JSON_SCHEMA,
-          maxOutputTokens: 800,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        },
-      }),
-    );
-
-    const text = response.text;
-    if (!text) throw new Error("Empty response from model");
-
-    const { reply, ...preferences } = PreferencesSchema.parse(JSON.parse(text));
-    if (!reply.trim()) throw new Error("Empty reply from model");
-    return { preferences: preferences as Preferences, reply };
-  } catch (err) {
-    console.error("[gemini] interpretPreferencesFromText failed, using heuristic fallback:", err);
-    return heuristicParse(message);
-  }
-}
-
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
 /**
- * Multi-turn version: reads the whole conversation so far (not just the
+ * Reads the whole conversation so far (not just the
  * latest message) so preferences carry forward and can be refined turn by
  * turn, e.g. "actually I don't care about research after all".
  */

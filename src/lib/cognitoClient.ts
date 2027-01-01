@@ -59,7 +59,12 @@ export function confirmPasswordReset(email: string, code: string, newPassword: s
     const user = new CognitoUser({ Username: email, Pool: getPool() });
     user.confirmPassword(code, newPassword, {
       onSuccess: () => resolve(),
-      onFailure: (err) => reject(err),
+      onFailure: (err) =>
+        reject(
+          err.name === "PasswordHistoryPolicyViolationException"
+            ? new Error("You've used that password before. Please choose a new one.")
+            : err,
+        ),
     });
   });
 }

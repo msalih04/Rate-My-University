@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const review = await prisma.review.create({ data });
+    const review = await prisma.review.create({ data, select: { id: true } });
     return NextResponse.json({ review }, { status: 201 });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {

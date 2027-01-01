@@ -13,8 +13,11 @@ import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/universities/[slug]">) {
   const { slug } = await params;
-  const university = await prisma.university.findUnique({ where: { slug }, select: { name: true } });
-  return { title: `${university?.name ?? "Not found"} | Rate My University` };
+  const university = await prisma.university.findUnique({ where: { slug }, select: { name: true, description: true } });
+  return {
+    title: `${university?.name ?? "Not found"} | Rate My University`,
+    description: university?.description,
+  };
 }
 
 export default async function UniversityPage({ params }: PageProps<"/universities/[slug]">) {

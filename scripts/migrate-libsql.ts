@@ -35,6 +35,7 @@ async function main() {
 
     const sql = readFileSync(join(migrationsDir, dir, "migration.sql"), "utf-8");
     const statements = sql
+      .replace(/^\s*--.*$/gm, "")
       .split(/;\s*(?:\n|$)/)
       .map((statement) => statement.trim())
       .filter(Boolean);

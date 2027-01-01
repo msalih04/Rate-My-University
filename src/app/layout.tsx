@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 import { Nav } from "@/components/Nav";
 
 const geistSans = Geist({
@@ -21,6 +22,8 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { siteName: "Rate My University", type: "website" },
   title: "Rate My University",
   description: "Ratings, reviews, and Compass, an AI recommender, for popular Ontario universities and their programs.",
 };
