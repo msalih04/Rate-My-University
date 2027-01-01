@@ -51,6 +51,39 @@ describe("rankUniversities", () => {
     expect(second.caveat).toContain("Math & Statistics");
   });
 
+  it("puts a school with the specific program a student named above others in the same field", () => {
+    const health = { category: "HEALTH_SCIENCES", overallRating: 5 } as const;
+    const nutrition = school("Nutrition", { programs: [program({ ...health, name: "Nutrition" })], avgTuitionCAD: 7000 });
+    const nursing = school("Nursing", { programs: [program({ ...health, name: "Nursing", overallRating: 3 })] });
+    const prefs = { ...neutral, category: "HEALTH_SCIENCES", program: "nursing" } as const;
+
+    const [first, second] = rankUniversities([nutrition, nursing], prefs);
+    expect(first).toMatchObject({ university: { shortName: "Nursing" }, caveat: null });
+    expect(second.caveat).toContain("nursing");
+  });
+
+  it("says so, without reordering schools, when nobody lists the named program", () => {
+    const a = school("A", { programs: [program()] });
+    const plain = rankUniversities([a], { ...neutral, category: "MATH_STATS" })[0];
+    const unlisted = rankUniversities([a], { ...neutral, category: "MATH_STATS", program: "astronomy" })[0];
+    expect(unlisted.caveat).toContain("astronomy");
+    expect(unlisted.score).toBe(plain.score);
+  });
+
+  it("scores a full match at 100 even when nothing else matters to the student", () => {
+    const uni = school("A", { programs: [program({ overallRating: 5 })], coopStrength: 5, researchIntensity: 5, campusVibeBaseline: 5, avgTuitionCAD: 1 });
+    const prefs = { ...neutral, category: "MATH_STATS", setting: "Mid-Size City", size: "Medium", coopImportance: 1, researchImportance: 1, socialLifeImportance: 1, affordabilityImportance: 1 } as const;
+    expect(rankUniversities([uni, school("B", { avgTuitionCAD: 9 })], prefs)[0].score).toBe(100);
+  });
+
+  it("only calls tuition affordable when it's below the typical school's", () => {
+    const schools = [5000, 9000, 9500, 30000].map((t) => school(`T${t}`, { avgTuitionCAD: t }));
+    const affordable = rankUniversities(schools, { ...neutral, affordabilityImportance: 5 })
+      .filter((m) => m.reasons.some((reason) => reason.includes("affordable")))
+      .map((m) => m.university.shortName);
+    expect(affordable.sort()).toEqual(["T5000", "T9000"]);
+  });
+
   it("picks the school's best-rated program in the chosen field", () => {
     const uni = school("A", {
       programs: [program({ id: "low", overallRating: 2 }), program({ id: "high", overallRating: 5 })],

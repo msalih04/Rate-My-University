@@ -14,6 +14,7 @@ function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
 
   const runnerUps = top
     .slice(1, 3)
+    .filter((m) => !m.caveat)
     .map((m) => m.university.shortName)
     .join(" and ");
 
@@ -23,7 +24,7 @@ function fallbackSummary(top: MatchResult[], prefs: Preferences): string {
     text += ` ${detail}`;
   }
   if (runnerUps) {
-    text += ` ${runnerUps} are also worth a close look if you want to compare options.`;
+    text += ` Also worth a look: ${runnerUps}.`;
   }
   return text;
 }
@@ -36,11 +37,11 @@ export async function generateRecommendationSummary(
   if (!client) return fallbackSummary(top, prefs);
 
   try {
-    const context = top
-      .slice(0, 3)
+    const [best, ...others] = top;
+    const context = [best, ...others.filter((m) => !m.caveat).slice(0, 2)]
       .map(
         (m, i) =>
-          `${i + 1}. ${m.university.name} (${m.score}/100 match)${
+          `${i + 1}. ${m.university.name} (${m.score}/100 match, tuition about $${m.university.avgTuitionCAD}/year)${
             m.matchedProgram ? `, program: ${m.matchedProgram.name}` : ""
           }. ${m.caveat ? `Caveat: ${m.caveat} ` : ""}Reasons: ${m.reasons.join(" ")}`,
       )
@@ -49,10 +50,10 @@ export async function generateRecommendationSummary(
     const response = await withGeminiRetry(() =>
       client.models.generateContent({
         model: GEMINI_MODEL,
-        contents: `Ranked matches:\n${context}`,
+        contents: `What the student wants: ${JSON.stringify(prefs)}\n\nRanked matches:\n${context}`,
         config: {
           systemInstruction:
-            "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Be concrete, not generic.",
+            "You are a friendly university admissions counselor chatbot for Ontario high school students. A student answered a preference quiz and we scored 7 Ontario universities for them. Write a warm, 2-4 sentence recommendation summary (no markdown, no headers) explaining why the #1 match fits them best, briefly mentioning 1-2 runner-ups. Mention only the schools listed, and use only the facts given. If the top match has a caveat, say so. In the preferences, importance runs from 1 (doesn't matter) to 5 (top priority). Be concrete, not generic.",
           maxOutputTokens: 400,
           thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },

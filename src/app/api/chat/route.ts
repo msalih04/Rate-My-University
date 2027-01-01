@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { interpretPreferencesFromChat, type ChatTurn } from "@/lib/interpretPreferences";
+import { NEUTRAL_PREFERENCES, PreferencesSchema } from "@/lib/preferences";
 import { checkChatRate, getClientIp } from "@/lib/rateLimit";
 
 const MAX_MESSAGES = 100;
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const messages = (body as Record<string, unknown> | null)?.messages;
+  const { messages, preferences: known = NEUTRAL_PREFERENCES } = (body ?? {}) as Record<string, unknown>;
   if (!isValidHistory(messages)) {
     return NextResponse.json({ error: "Invalid message history." }, { status: 400 });
   }
@@ -28,6 +29,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The last message must be from the user." }, { status: 400 });
   }
 
-  const { preferences, reply } = await interpretPreferencesFromChat(messages);
+  const current = PreferencesSchema.safeParse(known);
+  if (!current.success) {
+    return NextResponse.json({ error: "Invalid preferences." }, { status: 400 });
+  }
+
+  const { preferences, reply } = await interpretPreferencesFromChat(messages, current.data);
   return NextResponse.json({ reply, understood: preferences });
 }

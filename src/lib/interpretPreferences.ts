@@ -2,19 +2,14 @@ import { ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { getGeminiClient, GEMINI_MODEL, withGeminiRetry } from "@/lib/gemini";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES, type ProgramCategory, type Setting, type SizeCategory } from "@/lib/categories";
+import { MAX_PROGRAM_LENGTH, NEUTRAL_PREFERENCES, PreferencesSchema } from "@/lib/preferences";
 import type { Preferences } from "@/lib/recommend";
 
-const PreferencesSchema = z.object({
-  category: z.enum([...PROGRAM_CATEGORIES, "NO_PREFERENCE"]),
-  setting: z.enum([...SETTINGS, "NO_PREFERENCE"]),
-  size: z.enum([...SIZE_CATEGORIES, "NO_PREFERENCE"]),
-  coopImportance: z.number().int().min(1).max(5),
-  researchImportance: z.number().int().min(1).max(5),
-  socialLifeImportance: z.number().int().min(1).max(5),
-  affordabilityImportance: z.number().int().min(1).max(5),
-  reply: z
+const AiReplySchema = PreferencesSchema.extend({
+  program: z
     .string()
-    .describe("A warm, specific 1-2 sentence acknowledgement of what you understood from the student's message."),
+    .describe('A specific program they named, such as "nursing" or "civil engineering". Empty if they only gave a broad field.'),
+  reply: z.string().describe("Your conversational reply to the student's latest message."),
 });
 
 export type InterpretedPreferences = {
@@ -22,23 +17,24 @@ export type InterpretedPreferences = {
   reply: string;
 };
 
-const PREFERENCE_FIELDS_PROMPT = `Field of study categories you can choose from: ${PROGRAM_CATEGORIES.map((c) => `${c} (${PROGRAM_CATEGORY_LABELS[c as ProgramCategory]})`).join(", ")}.
-If no field of study is mentioned or they say they're undecided, use NO_PREFERENCE.
+const CHAT_SYSTEM_PROMPT = `You are Compass, a friendly guide that helps high school students find a good fit among seven Ontario universities: Waterloo, Toronto, McMaster, Guelph, Toronto Metropolitan (TMU), Queen's, and Wilfrid Laurier.
 
-Campus setting options: ${SETTINGS.join(", ")}, or NO_PREFERENCE if not mentioned.
-School size options: ${SIZE_CATEGORIES.join(", ")}, or NO_PREFERENCE if not mentioned.
+Update the student's preferences from their LATEST message. You are given their current preferences. Return every value unchanged unless the latest message clearly changes it. Questions, thanks, small talk, and naming a school are not preferences.
 
-For coopImportance, researchImportance, socialLifeImportance, and affordabilityImportance, infer a 1-5 importance score from context (1 = they said it doesn't matter, 3 = not mentioned or neutral, 5 = clearly a top priority). Use 3 for anything the student didn't actually signal.`;
+Fields of study: ${PROGRAM_CATEGORIES.map((c) => `${c} (${PROGRAM_CATEGORY_LABELS[c]})`).join(", ")}, or NO_PREFERENCE if they're undecided. Architecture belongs to ARTS_HUMANITIES. When the field changes, change "program" too.
+Campus settings: ${SETTINGS.join(", ")}, or NO_PREFERENCE.
+School sizes: ${SIZE_CATEGORIES.join(", ")}, or NO_PREFERENCE.
+The four importance scores: 1 = they said it doesn't matter, 3 = neutral or not mentioned, 5 = clearly a top priority.
 
-const CHAT_SYSTEM_PROMPT = `You are a friendly Ontario university admissions counselor having an ongoing back-and-forth chat with a high school student to understand what they're looking for. Read the full conversation history and extract the student's cumulative preferences from everything they've said so far. A later message can update or override an earlier one.
-
-${PREFERENCE_FIELDS_PROMPT}
-
-The student can type whatever they want, so treat this as a real conversation, not a form: if you're missing a piece of information you're curious about, ask a short, natural follow-up question in "reply". If you feel you understand them well enough already, say so and mention they can click "Show my matches" whenever they're ready, or ask if there's anything else they'd like to add. Keep "reply" to 1-3 conversational sentences.`;
+Your reply:
+- 1 to 3 conversational sentences, in the student's language.
+- Ask a short follow-up question if something useful is missing. Once you understand them well enough, tell them they can click "Show my matches".
+- You don't have admission averages, deadlines, scholarships, residence details, or other schools. Say so plainly and suggest the university's own website or a guidance counsellor. Never state facts about a school.
+- If a student sounds hopeless or in distress, put that first: be kind, and suggest talking to someone they trust or contacting Kids Help Phone (call 1-800-668-6868 or text 686868, free and open 24/7 in Canada).`;
 
 const CATEGORY_KEYWORDS: [ProgramCategory, RegExp][] = [
-  ["ENGINEERING", /\bengineer(ing|s)?\b/],
-  ["COMPUTER_SCIENCE", /\b(computer science|comp ?sci|cs|coding|programming|software|computers?)\b/],
+  ["ENGINEERING", /\bengin\w*/],
+  ["COMPUTER_SCIENCE", /\b((computer|data) science|comp ?sci|cs|coding|programming|software|computers?)\b/],
   ["HEALTH_SCIENCES", /\b(health( sciences?)?|nurs(e|ing)|medicine|pre-?med|pharmacy|kinesiology)\b/],
   ["BUSINESS", /\b(business|biz|commerce|finance|marketing|accounting)\b/],
   ["LIFE_SCIENCES", /\b(life sciences?|biology|biomed(ical)?)\b/],
@@ -60,76 +56,102 @@ const SIZE_KEYWORDS: [SizeCategory, RegExp][] = [
   ["Medium", /\b(mid|medium)([- ]?sized?)? (school|university|campus)\b/],
 ];
 
-const NEGATED = /\b(don'?t|do not|doesn'?t|does not|isn'?t|not|no|never|hate|avoid)\b/;
+const PROGRAM_KEYWORDS: [string, RegExp][] = [
+  ["nursing", /\bnurs(e|ing)\b/],
+  ["pharmacy", /\bpharmacy\b/],
+  ["kinesiology", /\bkinesiology\b/],
+  ["architecture", /\barchitecture\b/],
+  ["psychology", /\bpsych(ology)?\b/],
+  ["economics", /\beconomics\b/],
+  ["political science", /\bpolitical (science|studies)\b/],
+  ["criminology", /\bcriminology\b/],
+  ["social work", /\bsocial work\b/],
+  ["journalism", /\bjournalism\b/],
+  ["music", /\bmusic\b/],
+  ["fashion", /\bfashion\b/],
+  ["food science", /\bfood science\b/],
+  ...["software", "mechanical", "civil", "electrical", "chemical"].map((type): [string, RegExp] => [
+    `${type} engineering`,
+    new RegExp(`\\b${type} engin`),
+  ]),
+];
+
+const NEGATED = /\b(don'?t|do not|doesn'?t|does not|isn'?t|not|no|never|hate|avoid|without|far from|away from|outside)\b/;
 const UNIMPORTANT =
   /\b(don'?t|do not|doesn'?t|does not|isn'?t|not|no|never)\b.*\b(care|matter|important|priority|concern|worried|interested|issue|into)\b/;
 
 /** Works clause by clause, so "not X, but Y" reads correctly and later statements override earlier ones. */
-function heuristicParse(message: string): InterpretedPreferences {
+function updateFromKeywords(message: string, current: Preferences): InterpretedPreferences {
   const clauses = message
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'")
     .split(/[.,;!?\n]+|\b(?:but|so|actually)\b/)
     .map((clause) => clause.replace(/\bthan\b.*/, ""));
 
-  const lastMentioned = <T extends string>(options: [T, RegExp][]): T | "NO_PREFERENCE" =>
-    clauses
-      .filter((clause) => !NEGATED.test(clause))
-      .map((clause) => options.find(([, keywords]) => keywords.test(clause))?.[0])
-      .findLast((value) => value !== undefined) ?? "NO_PREFERENCE";
+  const choose = <T extends string, Empty extends string>(options: [T, RegExp][], start: T | Empty, empty: Empty) =>
+    clauses.reduce<T | Empty>((value, clause) => {
+      const mentioned = options.find(([, keywords]) => keywords.test(clause))?.[0];
+      if (!mentioned) return value;
+      if (!NEGATED.test(clause)) return mentioned;
+      return mentioned === value ? empty : value;
+    }, start);
 
-  const importance = (keywords: RegExp) => {
+  // For things students say they don't want, like "no research". Cost is different: "don't want high tuition" means it matters.
+  const importance = (keywords: RegExp, start: number, unwantedCounts = true) => {
     const clause = clauses.findLast((c) => keywords.test(c));
-    if (clause === undefined) return 3;
-    return UNIMPORTANT.test(clause) ? 1 : 5;
+    if (clause === undefined) return start;
+    return UNIMPORTANT.test(clause) || (unwantedCounts && NEGATED.test(clause)) ? 1 : 5;
   };
+
+  const category = choose(CATEGORY_KEYWORDS, current.category, "NO_PREFERENCE");
+  const sameField = category === current.category && !clauses.some((c) => CATEGORY_KEYWORDS.some(([, k]) => k.test(c)));
 
   return {
     preferences: {
-      category: lastMentioned(CATEGORY_KEYWORDS),
-      setting: lastMentioned(SETTING_KEYWORDS),
-      size: lastMentioned(SIZE_KEYWORDS),
-      coopImportance: importance(/\b(co-?op|internships?|work experience)\b/),
-      researchImportance: importance(/\bresearch\b/),
-      socialLifeImportance: importance(/\b(social life|school spirit|part(y|ies|ying)|campus life|clubs)\b/),
-      affordabilityImportance: importance(/\b(affordab(le|ility)|cheap(er)?|budget|tuition|costs?)\b/),
+      category,
+      program: choose<string, "">(PROGRAM_KEYWORDS, sameField ? (current.program ?? "") : "", ""),
+      setting: choose(SETTING_KEYWORDS, current.setting, "NO_PREFERENCE"),
+      size: choose(SIZE_KEYWORDS, current.size, "NO_PREFERENCE"),
+      coopImportance: importance(/\b(co-?op|internships?|work experience)\b/, current.coopImportance),
+      researchImportance: importance(/\bresearch\b/, current.researchImportance),
+      socialLifeImportance: importance(
+        /\b(social life|school spirit|part(y|ies|ying)|campus life|clubs)\b/,
+        current.socialLifeImportance,
+      ),
+      affordabilityImportance: importance(
+        /\b(afford(able|ability)?|cheap(er)?|budget|tuition|costs?)\b/,
+        current.affordabilityImportance,
+        false,
+      ),
     },
     reply:
       "I can only pick up keywords right now, so I may have missed some details. Try naming a field of study, city size, or priorities like co-op or tuition, or answer the questions below instead.",
   };
 }
 
-const PREFERENCES_JSON_SCHEMA = z.toJSONSchema(PreferencesSchema);
+const AI_REPLY_JSON_SCHEMA = z.toJSONSchema(AiReplySchema);
+const MAX_REPLY_LENGTH = 1500;
 
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
-/**
- * Reads the whole conversation so far (not just the
- * latest message) so preferences carry forward and can be refined turn by
- * turn, e.g. "actually I don't care about research after all".
- */
-export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise<InterpretedPreferences> {
-  const userText = history
-    .filter((m) => m.role === "user")
-    .map((m) => m.text)
-    .join(". ");
+/** Updates the student's current preferences from their latest message, with the earlier conversation as context. */
+export async function interpretPreferencesFromChat(
+  history: ChatTurn[],
+  current: Preferences = NEUTRAL_PREFERENCES,
+): Promise<InterpretedPreferences> {
+  const latest = history.findLast((m) => m.role === "user")?.text ?? "";
   const client = getGeminiClient();
-  if (!client) return heuristicParse(userText);
+  if (!client) return updateFromKeywords(latest, current);
 
   try {
-    const contents = history.map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.text.slice(0, 2000) }],
-    }));
-
     const response = await withGeminiRetry(() =>
       client.models.generateContent({
         model: GEMINI_MODEL,
-        contents,
+        contents: history.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
         config: {
-          systemInstruction: CHAT_SYSTEM_PROMPT,
+          systemInstruction: `${CHAT_SYSTEM_PROMPT}\n\nCurrent preferences: ${JSON.stringify({ ...NEUTRAL_PREFERENCES, ...current })}`,
           responseMimeType: "application/json",
-          responseJsonSchema: PREFERENCES_JSON_SCHEMA,
+          responseJsonSchema: AI_REPLY_JSON_SCHEMA,
           maxOutputTokens: 800,
           thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },
@@ -139,11 +161,14 @@ export async function interpretPreferencesFromChat(history: ChatTurn[]): Promise
     const text = response.text;
     if (!text) throw new Error("Empty response from model");
 
-    const { reply, ...preferences } = PreferencesSchema.parse(JSON.parse(text));
+    const { reply, program, ...preferences } = AiReplySchema.parse(JSON.parse(text));
     if (!reply.trim()) throw new Error("Empty reply from model");
-    return { preferences: preferences as Preferences, reply };
+    return {
+      preferences: { ...preferences, program: program.trim().slice(0, MAX_PROGRAM_LENGTH) },
+      reply: reply.slice(0, MAX_REPLY_LENGTH),
+    };
   } catch (err) {
     console.error("[gemini] interpretPreferencesFromChat failed, using heuristic fallback:", err);
-    return heuristicParse(userText);
+    return updateFromKeywords(latest, current);
   }
 }
