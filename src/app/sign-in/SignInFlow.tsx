@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { CognitoUser, CognitoUserSession } from "amazon-cognito-identity-js";
 import {
+  cleanCode,
+  clearStoredTokens,
   signIn,
   beginMfaSetup,
   confirmMfaSetup,
@@ -24,8 +26,9 @@ async function establishServerSession(session: CognitoUserSession, next: string)
       accessToken: session.getAccessToken().getJwtToken(),
       refreshToken: session.getRefreshToken().getToken(),
     }),
-  });
-  if (!res.ok) throw new Error("Signed in, but couldn't start your session. Please try again.");
+  }).catch(() => null);
+  if (!res?.ok) throw new Error("Signed in, but couldn't start your session. Please try again.");
+  clearStoredTokens();
   // Intentional hard navigation (not router.push): AccountMenu only reads the
   // session cookie on mount, and server components need a fresh request too.
   window.location.href = next;
@@ -39,6 +42,9 @@ export function SignInFlow({ next }: { next: string }) {
   const [pendingUser, setPendingUser] = useState<CognitoUser | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  // Cognito codes work once, so if only our own server call fails, retry that and not the code.
+  const [cognitoSession, setCognitoSession] = useState<CognitoUserSession | null>(null);
+  const [resent, setResent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,89 +66,87 @@ export function SignInFlow({ next }: { next: string }) {
     setPassword("");
     setCode("");
     setPendingUser(null);
+    setCognitoSession(null);
     setSecret(null);
     setQrDataUrl(null);
+    setResent(false);
     setError(null);
   }
 
-  async function submitCredentials() {
+  /** Runs one step of signing in. The button stays busy on success, because the next page is already loading. */
+  async function run(action: () => Promise<"done" | "next-step">, fallback: string) {
     setError(null);
     setSubmitting(true);
     try {
-      const result = await signIn(email.trim(), password);
-      if (result.status === "SUCCESS") {
-        await establishServerSession(result.session, next);
-        return;
-      }
-      if (result.status === "MFA_SETUP_REQUIRED") {
-        setPendingUser(result.user);
-        const secretCode = await beginMfaSetup(result.user);
-        setSecret(secretCode);
-        setStep("mfa-setup");
-        return;
-      }
-      setPendingUser(result.user);
+      if ((await action()) === "done") return;
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : fallback);
+    }
+    setSubmitting(false);
+  }
+
+  async function finish(getSession: () => Promise<CognitoUserSession>) {
+    const session = cognitoSession ?? (await getSession());
+    setCognitoSession(session);
+    await establishServerSession(session, next);
+    return "done" as const;
+  }
+
+  async function sendEmailCode() {
+    setResent(false);
+    await resendConfirmationCode(email.trim());
+    setResent(true);
+  }
+
+  async function checkCredentials() {
+    const result = await signIn(email.trim(), password).catch((err: Error) => {
+      if (err.name === "UserNotConfirmedException") return null;
+      throw err;
+    });
+    if (!result) {
+      setStep("confirm-email");
+      await sendEmailCode();
+      return "next-step" as const;
+    }
+    if (result.status === "SUCCESS") {
+      await establishServerSession(result.session, next);
+      return "done" as const;
+    }
+
+    setPendingUser(result.user);
+    if (result.status === "MFA_SETUP_REQUIRED") {
+      setSecret(await beginMfaSetup(result.user));
+      setStep("mfa-setup");
+    } else {
       setStep("mfa-code");
-    } catch (err) {
-      if (err instanceof Error && err.name === "UserNotConfirmedException") {
-        setStep("confirm-email");
-        await resendConfirmationCode(email.trim()).catch((resendErr: Error) => setError(resendErr.message));
-        return;
-      }
-      setError(err instanceof Error ? err.message : "Sign in failed.");
-    } finally {
-      setSubmitting(false);
     }
+    return "next-step" as const;
   }
 
-  async function handleCredentialsSubmit(e: React.FormEvent) {
+  function handleCredentialsSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await submitCredentials();
+    return run(checkCredentials, "Sign in failed. Please try again.");
   }
 
-  async function handleConfirmEmailSubmit(e: React.FormEvent) {
+  function handleConfirmEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      await confirmSignUp(email.trim(), code.trim());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That code didn't work.");
-      setSubmitting(false);
-      return;
-    }
-    setCode("");
-    await submitCredentials();
+    return run(async () => {
+      await confirmSignUp(email.trim(), cleanCode(code));
+      setCode("");
+      return checkCredentials();
+    }, "That code didn't work.");
   }
 
-  async function handleMfaSetupSubmit(e: React.FormEvent) {
+  function handleMfaSetupSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!pendingUser) return;
-    setError(null);
-    setSubmitting(true);
-    try {
-      const session = await confirmMfaSetup(pendingUser, code.trim());
-      await establishServerSession(session, next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That code didn't work.");
-    } finally {
-      setSubmitting(false);
-    }
+    return run(() => finish(() => confirmMfaSetup(pendingUser, cleanCode(code))), "That code didn't work.");
   }
 
-  async function handleMfaCodeSubmit(e: React.FormEvent) {
+  function handleMfaCodeSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!pendingUser) return;
-    setError(null);
-    setSubmitting(true);
-    try {
-      const session = await submitMfaCode(pendingUser, code.trim());
-      await establishServerSession(session, next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That code didn't work.");
-    } finally {
-      setSubmitting(false);
-    }
+    return run(() => finish(() => submitMfaCode(pendingUser, cleanCode(code))), "That code didn't work.");
   }
 
   if (step === "mfa-setup") {
@@ -174,7 +178,11 @@ export function SignInFlow({ next }: { next: string }) {
             className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
-        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
         <button
           type="submit"
           disabled={submitting}
@@ -205,7 +213,11 @@ export function SignInFlow({ next }: { next: string }) {
             className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
-        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
         <button
           type="submit"
           disabled={submitting}
@@ -224,7 +236,7 @@ export function SignInFlow({ next }: { next: string }) {
     return (
       <form onSubmit={handleConfirmEmailSubmit} className="space-y-4">
         <p className="text-sm text-muted">
-          Your email isn&apos;t verified yet. We sent a new code to{" "}
+          Your email isn&apos;t verified yet. {resent ? "We sent a new code to" : "Enter the code we emailed to"}{" "}
           <span className="font-medium text-ink">{email.trim()}</span>.
         </p>
         <div>
@@ -239,13 +251,25 @@ export function SignInFlow({ next }: { next: string }) {
             className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
-        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
         <button
           type="submit"
           disabled={submitting}
           className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? "Verifying..." : "Verify & sign in"}
+        </button>
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => run(async () => (await sendEmailCode(), "next-step" as const), "Couldn't send a code.")}
+          className="w-full text-sm text-muted hover:text-ink disabled:opacity-50"
+        >
+          Send another code
         </button>
         <button type="button" onClick={startOver} className="w-full text-sm text-muted hover:text-ink">
           Start over
@@ -286,7 +310,11 @@ export function SignInFlow({ next }: { next: string }) {
           className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
         />
       </div>
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
       <button
         type="submit"
         disabled={submitting}

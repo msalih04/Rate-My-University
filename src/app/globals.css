@@ -22,7 +22,7 @@
   --color-teal-dark: #0f766e;
 
   --color-ink: #14213a;
-  --color-muted: #7a7267;
+  --color-muted: #70685d;
 }
 
 :root[data-theme="dark"] {

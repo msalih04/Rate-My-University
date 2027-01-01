@@ -14,10 +14,11 @@ export async function generateMetadata({ params }: PageProps<"/universities/[slu
   const { slug, programSlug } = await params;
   const program = await prisma.program.findFirst({
     where: { slug: programSlug, university: { slug } },
-    select: { name: true, university: { select: { shortName: true } } },
+    select: { name: true, description: true, university: { select: { shortName: true } } },
   });
   return {
     title: `${program ? `${program.name} at ${program.university.shortName}` : "Not found"} | Rate My University`,
+    description: program?.description,
   };
 }
 
@@ -84,7 +85,7 @@ export default async function ProgramPage({ params }: PageProps<"/universities/[
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-2xl border border-border-c bg-card p-5">
-          <h3 className="font-serif text-lg text-ink mb-4">Program details</h3>
+          <h2 className="font-serif text-lg text-ink mb-4">Program details</h2>
           <dl className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <dt className="text-muted">Category</dt>

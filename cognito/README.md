@@ -15,6 +15,10 @@ AWS Console → Cognito → **Create user pool**
 - **Cognito-assisted verification**: Send email verification code
 - **App client**: Create a **public client** (no client secret — this app calls Cognito directly from the browser)
 
+Then, under **Authentication methods** → **Password policy**, prevent the use of previous passwords (up
+to 24). Cognito does this check itself, because the app never sees or stores passwords. It needs the
+Essentials or Plus feature plan.
+
 Note down:
 
 - **User Pool ID** (e.g. `us-east-1_AbCdEfGhI`)

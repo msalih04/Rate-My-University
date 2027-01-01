@@ -36,7 +36,7 @@ export function UniversityListRow({
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-serif text-lg text-ink">{name}</h3>
+          <h2 className="font-serif text-lg text-ink">{name}</h2>
           <Badge variant="teal">{setting}</Badge>
         </div>
         <p className="mt-1 text-sm text-muted">

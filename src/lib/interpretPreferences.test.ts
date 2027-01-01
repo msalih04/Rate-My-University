@@ -8,6 +8,7 @@ vi.mock("@/lib/gemini", () => ({
   withGeminiRetry: (fn: () => unknown) => fn(),
 }));
 
+import { NEUTRAL_PREFERENCES } from "@/lib/preferences";
 import { interpretPreferencesFromChat, type ChatTurn } from "@/lib/interpretPreferences";
 
 const user = (text: string): ChatTurn => ({ role: "user", text });
@@ -44,13 +45,35 @@ describe("keyword fallback", () => {
     expect((await interpretPreferencesFromChat([user(text)])).preferences).toMatchObject(expected);
   });
 
-  it("remembers earlier messages and lets later ones override them", async () => {
-    const { preferences } = await interpretPreferencesFromChat([
-      user("I want computer science in a big city"),
-      assistant("Got it!"),
-      user("actually a small town"),
-    ]);
-    expect(preferences).toMatchObject({ category: "COMPUTER_SCIENCE", setting: "Small City" });
+  const known = { ...NEUTRAL_PREFERENCES, category: "BUSINESS", setting: "Big City", coopImportance: 5 } as const;
+  const say = async (text: string, current: Preferences = known) =>
+    (await interpretPreferencesFromChat([user("hi"), assistant("Hello!"), user(text)], current)).preferences;
+
+  it("changes only what the latest message is about", async () => {
+    expect(await say("actually a small town")).toEqual({ ...known, setting: "Small City" });
+    expect(await say("ok sounds good, what next?")).toEqual(known);
+  });
+
+  it("drops a choice the student takes back", async () => {
+    expect(await say("not business")).toMatchObject({ category: "NO_PREFERENCE", setting: "Big City" });
+    expect(await say("far from a big city")).toMatchObject({ category: "BUSINESS", setting: "NO_PREFERENCE" });
+  });
+
+  it("keeps the specific program a student names, until they pick another field", async () => {
+    const nursing = await say("I want to do nursing");
+    expect(nursing).toMatchObject({ category: "HEALTH_SCIENCES", program: "nursing" });
+    expect(await say("somewhere cheap", nursing)).toMatchObject({ program: "nursing" });
+    expect(await say("I'd rather do engineering", nursing)).toMatchObject({ category: "ENGINEERING", program: "" });
+  });
+
+  it.each([
+    ["no research please", { researchImportance: 1 }],
+    ["I don't want to party", { socialLifeImportance: 1 }],
+    ["I can't afford much", { affordabilityImportance: 5 }],
+    ["data science", { category: "COMPUTER_SCIENCE" }],
+    ["enginering", { category: "ENGINEERING" }],
+  ])("understands %j", async (text, expected) => {
+    expect(await say(text)).toMatchObject(expected);
   });
 
   it("treats anything unmentioned as neutral", async () => {
@@ -62,6 +85,7 @@ describe("keyword fallback", () => {
 describe("with Gemini", () => {
   const answer = {
     category: "ENGINEERING",
+    program: "civil engineering",
     setting: "Small City",
     size: "Small",
     coopImportance: 4,
@@ -80,10 +104,15 @@ describe("with Gemini", () => {
     gemini.generateContent.mockResolvedValue({ text: JSON.stringify(answer) });
     const history = Array.from({ length: 61 }, (_, i) => (i % 2 ? assistant("ok") : user(`message ${i}`)));
 
-    const result = await interpretPreferencesFromChat(history);
+    const result = await interpretPreferencesFromChat(history, { ...NEUTRAL_PREFERENCES, size: "Large" });
 
-    expect(result).toMatchObject({ preferences: { category: "ENGINEERING" }, reply: "Great choice!" });
-    expect(gemini.generateContent.mock.calls[0][0].contents).toHaveLength(61);
+    expect(result).toMatchObject({
+      preferences: { category: "ENGINEERING", program: "civil engineering" },
+      reply: "Great choice!",
+    });
+    const request = gemini.generateContent.mock.calls[0][0];
+    expect(request.contents).toHaveLength(61);
+    expect(request.config.systemInstruction).toContain('"size":"Large"');
   });
 
   it.each([
@@ -93,8 +122,9 @@ describe("with Gemini", () => {
     ["a value is out of range", () => Promise.resolve({ text: JSON.stringify({ ...answer, coopImportance: 9 }) })],
   ])("falls back to keywords when %s", async (_, respond) => {
     gemini.generateContent.mockImplementation(respond);
-    const result = await interpretPreferencesFromChat([user("I want business")]);
-    expect(result.preferences.category).toBe("BUSINESS");
+    const current = { ...NEUTRAL_PREFERENCES, setting: "Small City", affordabilityImportance: 5 } as const;
+    const result = await interpretPreferencesFromChat([user("I want business")], current);
+    expect(result.preferences).toMatchObject({ ...current, category: "BUSINESS" });
     expect(result.reply).not.toContain("GEMINI_API_KEY");
     expect(console.error).toHaveBeenCalled();
   });

@@ -8,7 +8,7 @@ frontend:
       commands:
         - npx tsx scripts/migrate-libsql.ts
         - 'if [ "$RUN_SEED" = "true" ]; then npx tsx prisma/seed.ts; fi'
-        - env | grep -e DATABASE_URL -e DATABASE_AUTH_TOKEN -e GEMINI_API_KEY -e NEXT_PUBLIC_ >> .env.production
+        - env | grep -E '^(DATABASE_URL|DATABASE_AUTH_TOKEN|GEMINI_API_KEY|NEXT_PUBLIC_[A-Z_]+)=' >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next

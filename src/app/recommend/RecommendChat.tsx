@@ -1,28 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ProgressRing } from "@/components/ProgressRing";
+import { NEUTRAL_PREFERENCES } from "@/lib/preferences";
+import type { Preferences } from "@/lib/recommend";
+import { useHydrated } from "@/lib/useHydrated";
 import { PROGRAM_CATEGORIES, PROGRAM_CATEGORY_LABELS, SETTINGS, SIZE_CATEGORIES } from "@/lib/categories";
 
 type Option = { label: string; value: string };
 
 type Step = {
-  id: keyof Preferences;
+  id: Exclude<keyof Preferences, "program">;
   sidebarLabel: string;
   question: string;
   options: Option[];
-};
-
-type Preferences = {
-  category: string;
-  setting: string;
-  size: string;
-  coopImportance: string;
-  researchImportance: string;
-  socialLifeImportance: string;
-  affordabilityImportance: string;
 };
 
 const IMPORTANCE_OPTIONS: Option[] = [
@@ -112,33 +105,52 @@ type MatchResponse = {
 };
 
 function describePreferences(prefs: Partial<Preferences>): string {
-  return STEPS.map((s) => {
-    const label = s.options.find((o) => o.value === prefs[s.id])?.label;
+  const answers = STEPS.map((s) => {
+    const label = s.options.find((o) => o.value === String(prefs[s.id]))?.label;
     return label && `${s.sidebarLabel}: ${label}`;
-  })
-    .filter(Boolean)
-    .join(" · ")
-    .toLowerCase();
+  });
+  return [prefs.program && `Program: ${prefs.program}`, ...answers].filter(Boolean).join(" · ").toLowerCase();
 }
 
-const NOTHING_FROM_CHAT: Preferences = {
-  category: "NO_PREFERENCE",
-  setting: "NO_PREFERENCE",
-  size: "NO_PREFERENCE",
-  coopImportance: "3",
-  researchImportance: "3",
-  socialLifeImportance: "3",
-  affordabilityImportance: "3",
+/** Applies what a chat reply changed, leaving alone anything answered in the quiz while it was on its way. */
+function applyChatChanges(latest: Partial<Preferences>, sent: Preferences, received: Preferences): Preferences {
+  const keys = Object.keys(NEUTRAL_PREFERENCES) as (keyof Preferences)[];
+  const changed = Object.fromEntries(keys.filter((k) => received[k] !== sent[k]).map((k) => [k, received[k]]));
+  return { ...NEUTRAL_PREFERENCES, ...latest, ...changed };
+}
+
+type Saved = {
+  messages: ChatMessage[];
+  stepIndex: number;
+  prefs: Partial<Preferences>;
+  chatMessages: ChatMessage[];
+  result: { matches: MatchResponse; prefs: Partial<Preferences> } | null;
 };
 
-/** Applies only what this chat reply changed, so the chat can't undo answers given in the quiz. */
-function mergeChatPreferences(prefs: Partial<Preferences>, previous: Preferences, latest: Preferences): Preferences {
-  const merged = { ...latest };
-  for (const { id } of STEPS) {
-    if (latest[id] === previous[id]) merged[id] = prefs[id] ?? latest[id];
+const SAVED_KEY = "rmu-compass";
+const FRESH: Saved = {
+  messages: [{ role: "assistant", text: STEPS[0].question }],
+  stepIndex: 0,
+  prefs: {},
+  chatMessages: [],
+  result: null,
+};
+
+function loadSaved(): Saved {
+  try {
+    return { ...FRESH, ...JSON.parse(sessionStorage.getItem(SAVED_KEY) ?? "{}") };
+  } catch {
+    return FRESH;
   }
-  return merged;
 }
+
+/** The server's own message when it sent one, otherwise something a student can act on. */
+async function errorMessage(res: Response): Promise<string> {
+  const body = await res.json().catch(() => null);
+  return body?.error ?? "Something went wrong. Please try again.";
+}
+
+const OFFLINE = "Couldn't reach Compass. Check your connection and try again.";
 
 function StepStatusIcon({ state }: { state: "done" | "current" | "pending" }) {
   if (state === "done") {
@@ -194,27 +206,34 @@ function MatchCard({ match, rank }: { match: Match; rank: number }) {
   );
 }
 
+/** Answers survive opening a school and coming back. They're only readable in the browser, so they load after hydration. */
 export function RecommendChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([{ role: "assistant", text: STEPS[0].question }]);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [prefs, setPrefs] = useState<Partial<Preferences>>({});
+  const inBrowser = useHydrated();
+  return <Compass key={String(inBrowser)} initial={inBrowser ? loadSaved() : FRESH} />;
+}
+
+function Compass({ initial }: { initial: Saved }) {
+  const [messages, setMessages] = useState(initial.messages);
+  const [stepIndex, setStepIndex] = useState(initial.stepIndex);
+  const [prefs, setPrefs] = useState(initial.prefs);
+  const [chatMessages, setChatMessages] = useState(initial.chatMessages);
+  const [result, setResult] = useState(initial.result);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<MatchResponse | null>(null);
+  const [chatLoading, setChatLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [freeText, setFreeText] = useState("");
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatPrefs, setChatPrefs] = useState<Preferences>(NOTHING_FROM_CHAT);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SAVED_KEY, JSON.stringify({ messages, stepIndex, prefs, chatMessages, result }));
+    } catch {
+      // Storage can be full or blocked. Compass still works, it just won't remember.
+    }
+  }, [messages, stepIndex, prefs, chatMessages, result]);
 
   const currentStep = stepIndex < STEPS.length ? STEPS[stepIndex] : null;
-  const hasFullPrefs =
-    prefs.category !== undefined &&
-    prefs.setting !== undefined &&
-    prefs.size !== undefined &&
-    prefs.coopImportance !== undefined &&
-    prefs.researchImportance !== undefined &&
-    prefs.socialLifeImportance !== undefined &&
-    prefs.affordabilityImportance !== undefined;
+  const hasFullPrefs = STEPS.every((s) => prefs[s.id] !== undefined);
 
   async function handleChatSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -227,33 +246,25 @@ export function RecommendChat() {
     setChatLoading(true);
     setError(null);
 
+    const undo = (message: string) => {
+      setChatMessages(chatMessages);
+      setFreeText(text);
+      setError(message);
+    };
+
     try {
+      const sent = { ...NEUTRAL_PREFERENCES, ...prefs };
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages.slice(-MAX_CHAT_MESSAGES) }),
+        body: JSON.stringify({ messages: nextMessages.slice(-MAX_CHAT_MESSAGES), preferences: sent }),
       });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.error ?? "Failed to send your message.");
-      }
-      const data: { reply: string; understood: Record<string, string | number> } = await res.json();
-      const latest: Preferences = {
-        category: String(data.understood.category),
-        setting: String(data.understood.setting),
-        size: String(data.understood.size),
-        coopImportance: String(data.understood.coopImportance),
-        researchImportance: String(data.understood.researchImportance),
-        socialLifeImportance: String(data.understood.socialLifeImportance),
-        affordabilityImportance: String(data.understood.affordabilityImportance),
-      };
-      setPrefs((current) => mergeChatPreferences(current, chatPrefs, latest));
-      setChatPrefs(latest);
+      if (!res.ok) return undo(await errorMessage(res));
+      const data: { reply: string; understood: Preferences } = await res.json();
+      setPrefs((latest) => applyChatChanges(latest, sent, data.understood));
       setChatMessages((m) => [...m, { role: "assistant", text: data.reply }]);
-    } catch (err) {
-      setChatMessages(chatMessages);
-      setFreeText(text);
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } catch {
+      undo(OFFLINE);
     } finally {
       setChatLoading(false);
     }
@@ -266,22 +277,16 @@ export function RecommendChat() {
       const res = await fetch("/api/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          category: answers.category,
-          setting: answers.setting,
-          size: answers.size,
-          coopImportance: Number(answers.coopImportance),
-          researchImportance: Number(answers.researchImportance),
-          socialLifeImportance: Number(answers.socialLifeImportance),
-          affordabilityImportance: Number(answers.affordabilityImportance),
-        }),
+        body: JSON.stringify(answers),
       });
-      if (!res.ok) throw new Error("Failed to get recommendations.");
-      const data: MatchResponse = await res.json();
-      setResult(data);
-      window.scrollTo({ top: 0 });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      if (!res.ok) return setError(await errorMessage(res));
+      setResult({ matches: await res.json(), prefs: answers });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0 });
+        resultsHeading.current?.focus({ preventScroll: true });
+      });
+    } catch {
+      setError(OFFLINE);
     } finally {
       setLoading(false);
     }
@@ -289,32 +294,36 @@ export function RecommendChat() {
 
   async function handleAnswer(option: Option) {
     if (!currentStep) return;
-    const nextPrefs = { ...prefs, [currentStep.id]: option.value };
+    const value = currentStep.options === IMPORTANCE_OPTIONS ? Number(option.value) : option.value;
+    const nextPrefs: Partial<Preferences> = {
+      ...prefs,
+      // A field chosen here replaces any specific program named in the chat.
+      ...(currentStep.id === "category" ? { program: "" } : {}),
+      [currentStep.id]: value,
+    };
     setPrefs(nextPrefs);
 
     const nextIndex = stepIndex + 1;
     const userMsg: ChatMessage = { role: "user", text: option.label };
+    setStepIndex(nextIndex);
 
     if (nextIndex < STEPS.length) {
       setMessages((m) => [...m, userMsg, { role: "assistant", text: STEPS[nextIndex].question }]);
-      setStepIndex(nextIndex);
       return;
     }
 
     setMessages((m) => [...m, userMsg, { role: "assistant", text: "Great, finding your best-fit universities..." }]);
-    setStepIndex(nextIndex);
     await fetchMatches(nextPrefs);
   }
 
   function handleRestart() {
-    setMessages([{ role: "assistant", text: STEPS[0].question }]);
-    setStepIndex(0);
-    setPrefs({});
-    setResult(null);
+    setMessages(FRESH.messages);
+    setStepIndex(FRESH.stepIndex);
+    setPrefs(FRESH.prefs);
+    setChatMessages(FRESH.chatMessages);
+    setResult(FRESH.result);
     setError(null);
     setFreeText("");
-    setChatMessages([]);
-    setChatPrefs(NOTHING_FROM_CHAT);
   }
 
   if (result) {
@@ -322,8 +331,10 @@ export function RecommendChat() {
       <div>
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="font-serif text-2xl text-ink">Your best-fit Ontario schools</h2>
-            <p className="mt-1 text-sm text-muted">Ranked from your answers: {describePreferences(prefs)}.</p>
+            <h2 ref={resultsHeading} tabIndex={-1} className="font-serif text-2xl text-ink focus:outline-none">
+              Your best-fit Ontario schools
+            </h2>
+            <p className="mt-1 text-sm text-muted">Ranked from your answers: {describePreferences(result.prefs)}.</p>
           </div>
           <button
             onClick={handleRestart}
@@ -335,11 +346,11 @@ export function RecommendChat() {
 
         <div className="mb-6 flex items-start gap-3 rounded-2xl bg-teal-light p-4 text-sm text-teal-dark">
           <span className="mt-0.5">✦</span>
-          <p>{result.summary}</p>
+          <p>{result.matches.summary}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {result.matches.map((m, i) => (
+          {result.matches.matches.map((m, i) => (
             <MatchCard key={m.university.slug} match={m} rank={i + 1} />
           ))}
         </div>
@@ -375,7 +386,7 @@ export function RecommendChat() {
           </label>
 
           {chatMessages.length > 0 ? (
-            <div className="space-y-3">
+            <div role="log" aria-label="Chat with Compass" className="space-y-3">
               {chatMessages.map((m, i) =>
                 m.role === "assistant" ? (
                   <div key={i} className="flex items-start gap-3">
@@ -405,9 +416,9 @@ export function RecommendChat() {
               value={freeText}
               onChange={(e) => setFreeText(e.target.value)}
               placeholder="e.g. I want to study computer science somewhere affordable in a big city, with strong co-op..."
-              disabled={chatLoading}
+              readOnly={chatLoading}
               maxLength={2000}
-              className="flex-1 rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none disabled:opacity-60"
+              className="flex-1 rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none read-only:opacity-60"
             />
             <button
               type="submit"
@@ -473,7 +484,11 @@ export function RecommendChat() {
           </div>
         ) : null}
 
-        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
 
         {error && !currentStep && !loading ? (
           <div className="flex flex-wrap gap-2">

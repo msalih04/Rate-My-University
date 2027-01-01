@@ -2,9 +2,9 @@ import type { RatingBreakdown } from "@/lib/ratings";
 
 const AXES: { key: keyof Omit<RatingBreakdown, "count">; label: string }[] = [
   { key: "overall", label: "Overall" },
-  { key: "academics", label: "Acad" },
-  { key: "careerSupport", label: "Career Supp." },
-  { key: "campusLife", label: "Campus Life" },
+  { key: "academics", label: "Academics" },
+  { key: "careerSupport", label: "Career" },
+  { key: "campusLife", label: "Campus" },
   { key: "value", label: "Value" },
 ];
 
@@ -35,6 +35,8 @@ export function RatingRadar({ breakdown, color = "var(--color-brand)" }: { break
 
   return (
     <svg
+      role="img"
+      aria-label={AXES.map((axis) => `${axis.label} ${breakdown[axis.key].toFixed(1)}`).join(", ")}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       className="w-full max-w-[280px] mx-auto"
       style={{ overflow: "visible" }}
@@ -70,7 +72,7 @@ export function RatingRadar({ breakdown, color = "var(--color-brand)" }: { break
             className="fill-muted"
             style={{ fontSize: 10 }}
           >
-            {axis.label}
+            {axis.label} {breakdown[axis.key].toFixed(1)}
           </text>
         );
       })}

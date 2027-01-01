@@ -53,7 +53,7 @@ const universities: UniversitySeed[] = [
     researchIntensity: 5,
     campusVibeBaseline: 3,
     description:
-      "Canada's co-op powerhouse. Waterloo is world-renowned for Computer Science, Software/Computer Engineering, and Mathematics, with the country's largest co-op program placing students in six work terms across their degree. The culture skews heavily academic and entrepreneurial (Shopify, several YC startups were founded here) rather than traditional campus social life.",
+      "Canada's co-op powerhouse. Waterloo is world-renowned for Computer Science, Software/Computer Engineering, and Mathematics, with the country's largest co-op program placing students in six work terms across their degree. The culture skews heavily academic and entrepreneurial (BlackBerry and several Y Combinator startups have roots here) rather than traditional campus social life.",
     website: "https://uwaterloo.ca",
     programs: [
       {
@@ -86,7 +86,7 @@ const universities: UniversitySeed[] = [
         category: "ENGINEERING",
         hasCoop: true,
         description:
-          "Hands-on mechanical design and manufacturing program with the same 5-term co-op structure as the rest of Waterloo Engineering.",
+          "Hands-on mechanical design and manufacturing program with the same co-op structure as the rest of Waterloo Engineering.",
       },
       {
         slug: "civil-engineering",
@@ -505,8 +505,8 @@ const universities: UniversitySeed[] = [
           "A practice-oriented social work degree with extensive field placements across Toronto community agencies.",
       },
       {
-        slug: "creative-industries",
-        name: "Creative Industries (RTA)",
+        slug: "media-production",
+        name: "Media Production (RTA)",
         category: "MEDIA_COMMUNICATIONS",
         hasCoop: false,
         description:
@@ -746,7 +746,7 @@ const reviews: ReviewSeed[] = [
   {
     universitySlug: "waterloo",
     authorName: "Anonymous",
-    studentStatus: "3rd Year",
+    studentStatus: "Alumni",
     overallRating: 4,
     academicsRating: 5,
     campusLifeRating: 2,
@@ -1477,7 +1477,7 @@ const reviews: ReviewSeed[] = [
   },
   {
     universitySlug: "tmu",
-    programSlug: "creative-industries",
+    programSlug: "media-production",
     authorName: "Anonymous",
     studentStatus: "2nd Year",
     overallRating: 4,

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { STUDENT_STATUSES } from "@/lib/categories";
 import { StarRatingInput } from "@/components/StarRating";
+import { useHydrated } from "@/lib/useHydrated";
 
 const RATING_FIELDS = [
   { key: "overallRating", label: "Overall" },
@@ -35,23 +36,30 @@ export function ReviewForm({
   const [postedId, setPostedId] = useState<string | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const [ratings, setRatings] = useState<Record<RatingKey, number>>({
-    overallRating: 4,
-    academicsRating: 4,
-    campusLifeRating: 4,
-    careerSupportRating: 4,
-    valueRating: 4,
+    overallRating: 0,
+    academicsRating: 0,
+    campusLifeRating: 0,
+    careerSupportRating: 0,
+    valueRating: 0,
   });
-  const [studentStatus, setStudentStatus] = useState<string>(STUDENT_STATUSES[0]);
-  const [authorName, setAuthorName] = useState("");
-  const [comment, setComment] = useState("");
+  const [studentStatus, setStudentStatus] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+  const hydrated = useHydrated();
 
   // Once the refreshed list contains the new review, jump to it.
   useEffect(() => {
     if (postedId && !refreshing) window.location.hash = `review-${postedId}`;
   }, [postedId, refreshing]);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setSignedOut(false);
+    if (!studentStatus) return setError("Please choose your student status.");
+    const unrated = RATING_FIELDS.find((field) => ratings[field.key] === 0);
+    if (unrated) return setError(`Please rate ${unrated.label}.`);
+
+    // Read from the form itself, so text typed before the page finished loading isn't lost.
+    const form = new FormData(e.currentTarget);
     setSubmitting(true);
     setError(null);
     try {
@@ -62,22 +70,24 @@ export function ReviewForm({
           universityId,
           programId,
           studentStatus,
-          authorName: authorName.trim() || undefined,
-          comment: comment.trim(),
+          authorName: form.get("authorName"),
+          comment: form.get("comment"),
           ...ratings,
         }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? "Something went wrong submitting your review.");
+      const body: { review?: { id: string }; error?: string } | null = await res.json().catch(() => null);
+      const review = body?.review;
+      if (!res.ok || !review) {
+        setSignedOut(res.status === 401);
+        setError(body?.error ?? "Something went wrong posting your review. Please try again.");
+        return;
       }
-      const { review }: { review: { id: string } } = await res.json();
       startRefresh(() => {
         setPostedId(review.id);
         router.refresh();
       });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } catch {
+      setError("Couldn't post your review. Check your connection and try again. Your text is still here.");
     } finally {
       setSubmitting(false);
     }
@@ -86,7 +96,7 @@ export function ReviewForm({
   if (postedId) {
     return (
       <div id="write-review" className="rounded-2xl border border-border-c bg-card p-6 text-center scroll-mt-24">
-        <h3 className="font-serif text-xl text-ink">Thanks, your review is live!</h3>
+        <h2 className="font-serif text-xl text-ink">Thanks, your review is live!</h2>
         <a href={`#review-${postedId}`} className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
           See your review
         </a>
@@ -97,7 +107,7 @@ export function ReviewForm({
   if (requireSignIn) {
     return (
       <div id="write-review" className="rounded-2xl border border-border-c bg-card p-6 text-center scroll-mt-24">
-        <h3 className="font-serif text-xl text-ink">Write a Review</h3>
+        <h2 className="font-serif text-xl text-ink">Write a Review</h2>
         <p className="mt-2 text-sm text-muted">
           Sign in with a verified, two-factor-protected account to write a review. This keeps ratings honest.
         </p>
@@ -126,7 +136,7 @@ export function ReviewForm({
       className="rounded-2xl border border-border-c bg-card p-6 space-y-6 scroll-mt-24"
     >
       <div>
-        <h3 className="font-serif text-xl text-ink">Write a Review</h3>
+        <h2 className="font-serif text-xl text-ink">Write a Review</h2>
         <p className="mt-1 text-sm text-muted">{subtitle ?? "Share your experience to help other students choose."}</p>
       </div>
 
@@ -138,15 +148,16 @@ export function ReviewForm({
           <input
             id="review-name"
             maxLength={60}
-            value={authorName}
-            onChange={(e) => setAuthorName(e.target.value)}
+            name="authorName"
             placeholder="Anonymous"
             className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
         <div>
-          <label className="block text-sm text-ink/70 mb-1.5">Student status</label>
-          <div className="flex flex-wrap gap-2">
+          <p id="review-status" className="block text-sm text-ink/70 mb-1.5">
+            Student status
+          </p>
+          <div role="group" aria-labelledby="review-status" className="flex flex-wrap gap-2">
             {STUDENT_STATUSES.map((s) => (
               <button
                 key={s}
@@ -171,6 +182,7 @@ export function ReviewForm({
           <div key={field.key} className="flex items-center justify-between gap-3">
             <span className="text-sm text-ink/80">{field.label}</span>
             <StarRatingInput
+              label={field.label}
               value={ratings[field.key]}
               onChange={(n) => setRatings((r) => ({ ...r, [field.key]: n }))}
               size="text-lg"
@@ -188,22 +200,30 @@ export function ReviewForm({
           required
           minLength={10}
           maxLength={2000}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          name="comment"
           rows={4}
           placeholder="Share your experience..."
           className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
         />
       </div>
 
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-red-500">
+          {error}{" "}
+          {signedOut ? (
+            <a href="/sign-in" target="_blank" className="font-medium underline">
+              Sign in in a new tab, then post again. Your text will stay here.
+            </a>
+          ) : null}
+        </p>
+      ) : null}
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={!hydrated || submitting || refreshing}
         className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
       >
-        {submitting ? "Posting..." : "Post Review"}
+        {submitting || refreshing ? "Posting..." : "Post Review"}
       </button>
     </form>
   );

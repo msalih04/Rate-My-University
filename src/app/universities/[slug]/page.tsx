@@ -13,8 +13,11 @@ import { getSessionUser, isCognitoConfigured } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/universities/[slug]">) {
   const { slug } = await params;
-  const university = await prisma.university.findUnique({ where: { slug }, select: { name: true } });
-  return { title: `${university?.name ?? "Not found"} | Rate My University` };
+  const university = await prisma.university.findUnique({ where: { slug }, select: { name: true, description: true } });
+  return {
+    title: `${university?.name ?? "Not found"} | Rate My University`,
+    description: university?.description,
+  };
 }
 
 export default async function UniversityPage({ params }: PageProps<"/universities/[slug]">) {
@@ -81,7 +84,7 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-2xl border border-border-c bg-card p-5">
-          <h3 className="font-serif text-lg text-ink mb-4">At a glance</h3>
+          <h2 className="font-serif text-lg text-ink mb-4">At a glance</h2>
           <dl className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <dt className="text-muted">Avg. tuition (CAD/yr)</dt>
