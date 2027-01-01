@@ -6,6 +6,27 @@ import {
   CognitoUserSession,
 } from "amazon-cognito-identity-js";
 
+// The library defaults to localStorage, where any script could read the tokens. The server keeps
+// them in httpOnly cookies, so here they only need to last through signing in.
+const values = new Map<string, string>();
+const memory = {
+  setItem: (key: string, value: string) => void values.set(key, value),
+  getItem: (key: string) => values.get(key) ?? null,
+  removeItem: (key: string) => void values.delete(key),
+  clear: () => values.clear(),
+};
+
+/** Deletes tokens that earlier versions of this site left in localStorage. */
+export function clearStoredTokens(): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("CognitoIdentityServiceProvider.")) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage can be blocked, in which case nothing was stored either.
+  }
+}
+
 export function isCognitoConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID && process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID);
 }
@@ -16,7 +37,16 @@ function getPool(): CognitoUserPool {
   if (!UserPoolId || !ClientId) {
     throw new Error("Accounts aren't configured on this deployment yet.");
   }
-  return new CognitoUserPool({ UserPoolId, ClientId });
+  return new CognitoUserPool({ UserPoolId, ClientId, Storage: memory });
+}
+
+function getUser(email: string): CognitoUser {
+  return new CognitoUser({ Username: email, Pool: getPool(), Storage: memory });
+}
+
+/** Removes the spaces authenticator apps and emails put in codes, like "123 456". */
+export function cleanCode(code: string): string {
+  return code.replace(/\s/g, "");
 }
 
 export function signUp(email: string, password: string): Promise<{ userSub: string; userConfirmed: boolean }> {
@@ -31,32 +61,37 @@ export function signUp(email: string, password: string): Promise<{ userSub: stri
 
 export function confirmSignUp(email: string, code: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    const user = getUser(email);
     user.confirmRegistration(code, true, (err) => (err ? reject(err) : resolve()));
   });
 }
 
 export function resendConfirmationCode(email: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    const user = getUser(email);
     user.resendConfirmationCode((err) => (err ? reject(err) : resolve()));
   });
 }
 
 /** Emails a reset code. Resolves the same way for unknown emails, so it can't be used to check who has an account. */
-export function requestPasswordReset(email: string): Promise<void> {
+export function requestPasswordReset(email: string): Promise<"sent" | "verify-first"> {
   return new Promise((resolve, reject) => {
-    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    const user = getUser(email);
     user.forgotPassword({
-      onSuccess: () => resolve(),
-      onFailure: (err) => (err.name === "UserNotFoundException" ? resolve() : reject(err)),
+      onSuccess: () => resolve("sent"),
+      onFailure: (err) => {
+        if (err.name === "UserNotFoundException") return resolve("sent");
+        // Cognito only emails reset codes to verified addresses, so verify first.
+        if (err.name === "InvalidParameterException" && /verified/i.test(err.message)) return resolve("verify-first");
+        reject(err);
+      },
     });
   });
 }
 
 export function confirmPasswordReset(email: string, code: string, newPassword: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    const user = getUser(email);
     user.confirmPassword(code, newPassword, {
       onSuccess: () => resolve(),
       onFailure: (err) =>
@@ -74,15 +109,20 @@ export type SignInResult =
   | { status: "MFA_SETUP_REQUIRED"; user: CognitoUser }
   | { status: "MFA_CODE_REQUIRED"; user: CognitoUser };
 
+const UNSUPPORTED_SIGN_IN = "This account uses a sign-in method this site doesn't support yet.";
+
 export function signIn(email: string, password: string): Promise<SignInResult> {
   return new Promise((resolve, reject) => {
-    const user = new CognitoUser({ Username: email, Pool: getPool() });
+    const user = getUser(email);
     const authDetails = new AuthenticationDetails({ Username: email, Password: password });
     user.authenticateUser(authDetails, {
       onSuccess: (session) => resolve({ status: "SUCCESS", session }),
       onFailure: (err) => reject(err),
       mfaSetup: () => resolve({ status: "MFA_SETUP_REQUIRED", user }),
       totpRequired: () => resolve({ status: "MFA_CODE_REQUIRED", user }),
+      newPasswordRequired: () => reject(new Error("This account needs a new password. Use \"Forgot password?\" to set one.")),
+      mfaRequired: () => reject(new Error(UNSUPPORTED_SIGN_IN)),
+      selectMFAType: () => reject(new Error(UNSUPPORTED_SIGN_IN)),
     });
   });
 }
@@ -119,11 +159,6 @@ export function submitMfaCode(user: CognitoUser, code: string): Promise<CognitoU
       "SOFTWARE_TOKEN_MFA",
     );
   });
-}
-
-export function signOutLocal(): void {
-  if (!isCognitoConfigured()) return;
-  getPool().getCurrentUser()?.signOut();
 }
 
 export function totpAuthUri(email: string, secret: string): string {

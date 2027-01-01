@@ -14,6 +14,7 @@ export function AccountMenu() {
   const pathname = usePathname();
   const router = useRouter();
   const [state, setState] = useState<MeResponse | null>(null);
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -40,10 +41,8 @@ export function AccountMenu() {
   }
 
   async function handleSignOut() {
-    // Loaded on demand, so visitors don't download the Cognito library on every page.
-    const { signOutLocal } = await import("@/lib/cognitoClient");
-    signOutLocal();
-    await fetch("/api/auth/logout", { method: "POST" });
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (!res?.ok) return setSignOutFailed(true);
     // Intentional hard navigation (not router.push): forces this component
     // and any server components to re-check the now-cleared session cookie.
     window.location.href = "/";
@@ -56,9 +55,10 @@ export function AccountMenu() {
       </span>
       <button
         onClick={handleSignOut}
+        title={signOutFailed ? "Couldn't sign out. Check your connection." : undefined}
         className="rounded-full border border-border-c px-2.5 py-2 font-medium text-ink sm:px-4 hover:bg-card-muted transition-colors"
       >
-        Sign out
+        {signOutFailed ? "Try again" : "Sign out"}
       </button>
     </div>
   );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signUp, confirmSignUp, resendConfirmationCode } from "@/lib/cognitoClient";
+import { cleanCode, signUp, confirmSignUp, resendConfirmationCode } from "@/lib/cognitoClient";
 
 type Step = "details" | "confirm";
 
@@ -41,7 +41,7 @@ export function SignUpFlow() {
     setError(null);
     setSubmitting(true);
     try {
-      await confirmSignUp(email.trim(), code.trim());
+      await confirmSignUp(email.trim(), cleanCode(code));
       router.push("/sign-in?confirmed=1");
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code didn't work.");
@@ -53,11 +53,14 @@ export function SignUpFlow() {
   async function handleResend() {
     setError(null);
     setResent(false);
+    setSubmitting(true);
     try {
       await resendConfirmationCode(email.trim());
       setResent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't resend the code.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -81,7 +84,11 @@ export function SignUpFlow() {
             className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
-        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
         {resent ? <p className="text-sm text-teal-dark">Code resent, check your inbox.</p> : null}
         <button
           type="submit"
@@ -90,8 +97,24 @@ export function SignUpFlow() {
         >
           {submitting ? "Verifying..." : "Verify email"}
         </button>
-        <button type="button" onClick={handleResend} className="w-full text-sm text-muted hover:text-ink">
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={handleResend}
+          className="w-full text-sm text-muted hover:text-ink disabled:opacity-50"
+        >
           Resend code
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStep("details");
+            setCode("");
+            setError(null);
+          }}
+          className="w-full text-sm text-muted hover:text-ink"
+        >
+          Use a different email
         </button>
       </form>
     );
@@ -144,7 +167,11 @@ export function SignUpFlow() {
           className="w-full rounded-lg border border-border-c bg-[var(--background)] px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
         />
       </div>
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {error ? (
+          <p role="alert" className="text-sm text-red-500">
+            {error}
+          </p>
+        ) : null}
       <button
         type="submit"
         disabled={submitting}

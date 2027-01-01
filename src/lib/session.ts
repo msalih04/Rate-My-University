@@ -5,6 +5,7 @@ import {
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
   NotAuthorizedException,
+  RevokeTokenCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { prisma } from "@/lib/prisma";
 
@@ -121,6 +122,12 @@ export async function getOrRefreshSessionUser() {
 
   store.set(SESSION_COOKIE, accessToken, sessionCookieOptions(ACCESS_TOKEN_MAX_AGE));
   return { user: refreshedUser, refreshed: true };
+}
+
+/** Ends the session at Cognito too, so copied cookies can't be used to stay signed in. */
+export async function revokeRefreshToken(refreshToken: string): Promise<void> {
+  const sdk = new CognitoIdentityProviderClient({ region: region() });
+  await sdk.send(new RevokeTokenCommand({ Token: refreshToken, ClientId: clientId() }));
 }
 
 /** Exchanges a refresh token for a new access token (server-side, no SRP needed for this flow). */
